@@ -3,12 +3,13 @@
 
 from __future__ import print_function
 
+import json
 import os
 import shutil
 
 from xml.etree import ElementTree
 
-from macdown_utils import ROOT_DIR, XCODEBUILD, execute
+from macdown_utils import ROOT_DIR, XCODEBUILD, CommandError, execute
 
 
 try:
@@ -20,20 +21,65 @@ except NameError:   # Python 3 does not have raw_input.
 CODESIGN = '/usr/bin/codesign'
 DITTO = '/usr/bin/ditto'
 OSASCRIPT = '/usr/bin/osascript'
+XCRUN = '/usr/bin/xcrun'
+
+# Set both to sign and notarize a release. The build is ad hoc signed if neither
+# is set. The profile is a name saved with "notarytool store-credentials".
+SIGN_IDENTITY = os.environ.get('MACDOWN_SIGN_IDENTITY')
+NOTARY_PROFILE = os.environ.get('MACDOWN_NOTARY_PROFILE')
 
 BUILD_DIR = os.path.join(ROOT_DIR, 'Build')
 APP_NAME = 'MacDown Classic.app'
 ZIP_NAME = 'MacDown Classic.app.zip'
+UPLOAD_NAME = 'notarize.zip'
 TOOL_PATH = os.path.join(
     APP_NAME, 'Contents', 'SharedSupport', 'bin', 'macdown-classic',
 )
+# Third-party plug-ins do not load in a notarized app without the entitlement.
+ENTITLEMENTS = os.path.join(ROOT_DIR, 'Tools', 'MacDown.entitlements')
 
 
 def print_value(key, value):
     print('{key}:\n{value}\n'.format(key=key, value=value))
 
 
+def sign_app():
+    tool_options = []
+    app_options = []
+    if SIGN_IDENTITY:
+        tool_options = ['--options', 'runtime', '--timestamp']
+        app_options = tool_options + ['--entitlements', ENTITLEMENTS]
+    sign = [CODESIGN, '--force', '--sign', SIGN_IDENTITY or '-']
+    # The tool must be signed first, because the app signature covers it.
+    execute(*(sign + tool_options + [TOOL_PATH]))
+    execute(*(sign + app_options + [APP_NAME]))
+    execute(CODESIGN, '--verify', '--deep', '--strict', APP_NAME)
+
+
+def zip_app(name):
+    execute(DITTO, '-c', '-k', '--sequesterRsrc', '--keepParent', APP_NAME,
+            name)
+
+
+def notarize_app():
+    zip_app(UPLOAD_NAME)
+    result = json.loads(execute(
+        XCRUN, 'notarytool', 'submit', UPLOAD_NAME,
+        '--keychain-profile', NOTARY_PROFILE, '--wait',
+        '--output-format', 'json',
+    ))
+    if result.get('status') != 'Accepted':
+        raise CommandError('Notarization failed: {}'.format(result))
+    execute(XCRUN, 'stapler', 'staple', APP_NAME)
+
+
 def main():
+    if bool(SIGN_IDENTITY) != bool(NOTARY_PROFILE):
+        raise SystemExit(
+            'Set both MACDOWN_SIGN_IDENTITY and MACDOWN_NOTARY_PROFILE, '
+            'or neither.'
+        )
+
     print('Pre-build cleaning...')
     if os.path.exists(BUILD_DIR):
         try:
@@ -66,14 +112,13 @@ def main():
     shutil.copytree(source_app_path, APP_NAME)
 
     print('Signing application bundle...')
-    # The tool must be signed first, because the app signature covers it.
-    for path in (TOOL_PATH, APP_NAME):
-        execute(CODESIGN, '--force', '--sign', '-', path)
-    execute(CODESIGN, '--verify', '--deep', '--strict', APP_NAME)
+    sign_app()
 
-    # Zip.
-    execute(DITTO, '-c', '-k', '--sequesterRsrc', '--keepParent', APP_NAME,
-            ZIP_NAME)
+    if NOTARY_PROFILE:
+        print('Notarizing application bundle...')
+        notarize_app()
+
+    zip_app(ZIP_NAME)
 
     input(
         'Build finished. Press Return to display bundle information and '
