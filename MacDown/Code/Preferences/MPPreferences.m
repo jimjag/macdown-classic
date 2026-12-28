@@ -9,6 +9,7 @@
 #import "MPPreferences.h"
 #import "NSUserDefaults+Suite.h"
 #import "MPGlobals.h"
+#import "MPSettingsImport.h"
 
 
 typedef NS_ENUM(NSUInteger, MPUnorderedListMarkerType)
@@ -47,6 +48,13 @@ static NSString * const kMPDefaultHtmlStyleName = @"GitHub2";
 
     NSString *version =
         [NSBundle mainBundle].infoDictionary[@"CFBundleVersion"];
+
+    if (!self.firstVersionInstalled
+        && MPImportPreferences(kMPOriginalBundleIdentifier,
+                               [NSUserDefaults standardUserDefaults]))
+    {
+        self.firstVersionInstalled = version;
+    }
 
     // This is a fresh install. Set default preferences.
     if (!self.firstVersionInstalled)

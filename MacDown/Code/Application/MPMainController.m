@@ -10,6 +10,7 @@
 #import <MASPreferences/MASPreferencesWindowController.h>
 #import "MPGlobals.h"
 #import "MPUtilities.h"
+#import "MPSettingsImport.h"
 #import "NSDocumentController+Document.h"
 #import "NSUserDefaults+Suite.h"
 #import "MPPreferences.h"
@@ -265,7 +266,8 @@ NS_INLINE void treat()
 {
     NSFileManager *manager = [NSFileManager defaultManager];
     NSString *root = MPDataDirectory(nil);
-    if (![manager fileExistsAtPath:root])
+    BOOL firstRun = ![manager fileExistsAtPath:root];
+    if (firstRun)
     {
         [manager createDirectoryAtPath:root
            withIntermediateDirectories:YES attributes:nil error:NULL];
@@ -295,6 +297,13 @@ NS_INLINE void treat()
             if (![manager fileExistsAtPath:fileTarget.path])
                 [manager copyItemAtURL:fileSource toURL:fileTarget error:NULL];
         }
+    }
+
+    if (firstRun)
+    {
+        NSString *original = [root.stringByDeletingLastPathComponent
+            stringByAppendingPathComponent:kMPOriginalApplicationName];
+        MPImportDataFiles(original, root);
     }
 }
 

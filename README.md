@@ -2,6 +2,8 @@
 
 MacDown Classic is an open source Markdown editor for macOS, released under the MIT License. It is a fork of [MacDown](https://github.com/MacDownApp/macdown) by Tzu-ping Chung, who was inspired by [Chen Luo](https://twitter.com/chenluois)’s [Mou](http://mouapp.com). It keeps the original app building and running on current versions of macOS.
 
+MacDown Classic can be installed next to MacDown. On first launch it copies your MacDown preferences and any styles or themes you added. It does not change the originals.
+
 ## Screenshot
 
 ![screenshot](assets/screenshot.png)
