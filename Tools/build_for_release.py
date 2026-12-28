@@ -5,7 +5,6 @@ from __future__ import print_function
 
 import os
 import shutil
-import zipfile
 
 from xml.etree import ElementTree
 
@@ -18,33 +17,20 @@ except NameError:   # Python 3 does not have raw_input.
     pass
 
 
+CODESIGN = '/usr/bin/codesign'
+DITTO = '/usr/bin/ditto'
 OSASCRIPT = '/usr/bin/osascript'
 
 BUILD_DIR = os.path.join(ROOT_DIR, 'Build')
 APP_NAME = 'MacDown Classic.app'
 ZIP_NAME = 'MacDown Classic.app.zip'
+TOOL_PATH = os.path.join(
+    APP_NAME, 'Contents', 'SharedSupport', 'bin', 'macdown-classic',
+)
 
 
 def print_value(key, value):
     print('{key}:\n{value}\n'.format(key=key, value=value))
-
-
-def archive_dir(zip_f, directory):
-    contents = os.listdir(directory)
-    if not contents:    # Empty directory.
-        info = zipfile.ZipInfo(directory)
-        zip_f.writestr(info, '')
-    for item in contents:
-        full_path = os.path.join(directory, item)
-        if os.path.islink(full_path):
-            info = zipfile.ZipInfo(full_path)
-            info.create_system = 3
-            info.external_attr = 2716663808
-            zip_f.writestr(info, os.readlink(full_path))
-        elif os.path.isdir(full_path):
-            archive_dir(zip_f, full_path)
-        else:
-            zip_f.write(full_path)
 
 
 def main():
@@ -79,9 +65,15 @@ def main():
     )
     shutil.copytree(source_app_path, APP_NAME)
 
+    print('Signing application bundle...')
+    # The tool must be signed first, because the app signature covers it.
+    for path in (TOOL_PATH, APP_NAME):
+        execute(CODESIGN, '--force', '--sign', '-', path)
+    execute(CODESIGN, '--verify', '--deep', '--strict', APP_NAME)
+
     # Zip.
-    with zipfile.ZipFile(ZIP_NAME, 'w') as f:
-        archive_dir(f, APP_NAME)
+    execute(DITTO, '-c', '-k', '--sequesterRsrc', '--keepParent', APP_NAME,
+            ZIP_NAME)
 
     input(
         'Build finished. Press Return to display bundle information and '
