@@ -7,6 +7,7 @@
 //
 
 #import "MPToolbarController.h"
+#import <objc/message.h>
 
 // Because we're creating selectors for methods which aren't in this class
 #pragma GCC diagnostic ignored "-Wundeclared-selector"
@@ -113,12 +114,8 @@ static CGFloat itemWidth = 37;
     NSToolbarItemGroup *selectedGroup = self->toolbarItemIdentifierObjectDictionary[sender.identifier];
     NSToolbarItem *selectedItem = selectedGroup.subitems[selectedIndex];
     
-    // Invoke the toolbar item's action
-    // Must convert to IMP to let the compiler know about the method definition
-    MPDocument *document = self.document;
-    IMP imp = [document methodForSelector:selectedItem.action];
-    void (*impFunc)(id) = (void *)imp;
-    impFunc(document);
+    ((void (*)(id, SEL, id))objc_msgSend)(
+        self.document, selectedItem.action, selectedItem);
 }
 
 
@@ -133,10 +130,9 @@ static CGFloat itemWidth = 37;
     NSMutableArray *defaultItemIdentifiers = [NSMutableArray new];
     
     // Add space after the specified toolbar item indices
-    int spaceAfterIndices[] = {}; // No space in the default set
     int flexibleSpaceAfterIndices[] = {2, 3, 5, 7, 11};
+    int flexibleSpaceCount = sizeof(flexibleSpaceAfterIndices) / sizeof(int);
     int i = 0;
-    int j = 0;
     int k = 0;
     
     for (NSString *itemIdentifier in orderedToolbarItemIdentifiers)
@@ -150,13 +146,7 @@ static CGFloat itemWidth = 37;
             [defaultItemIdentifiers addObject:itemIdentifier];
         }
         
-        if (i == spaceAfterIndices[j])
-        {
-            [defaultItemIdentifiers addObject:NSToolbarSpaceItemIdentifier];
-            j++;
-        }
-        
-        if (i == flexibleSpaceAfterIndices[k])
+        if (k < flexibleSpaceCount && i == flexibleSpaceAfterIndices[k])
         {
             [defaultItemIdentifiers addObject:NSToolbarFlexibleSpaceItemIdentifier];
             k++;
