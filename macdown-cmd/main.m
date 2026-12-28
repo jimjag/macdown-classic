@@ -14,9 +14,6 @@
 #import "MPArgumentProcessor.h"
 
 
-const NSUInteger kMPPathEncoding = NSUTF8StringEncoding;
-
-
 NSRunningApplication *MPRunningMacDownInstance()
 {
     NSArray *runningInstances = [NSRunningApplication
@@ -106,10 +103,13 @@ int main(int argc, const char * argv[])
         NSMutableOrderedSet<NSURL *> *urls = [NSMutableOrderedSet orderedSet];
         for (NSString *arg in argproc.arguments)
         {
-            NSString *escaped =
-                [arg stringByAddingPercentEscapesUsingEncoding:kMPPathEncoding];
-            NSURL *url = [NSURL URLWithString:escaped relativeToURL:pwdUrl];
-            [urls addObject:url];
+            NSURL *url = nil;
+            if ([arg hasPrefix:@"file://"])
+                url = [NSURL URLWithString:arg];
+            else if (arg.length)
+                url = [NSURL fileURLWithPath:arg relativeToURL:pwdUrl];
+            if (url)
+                [urls addObject:url];
         }
         MPCollectForMacDown(urls);
 

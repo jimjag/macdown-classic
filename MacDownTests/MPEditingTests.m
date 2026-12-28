@@ -129,6 +129,27 @@
     [self check:@selector(toggleOrderedList:) from:@"|1. (|" to:@"|(|"];
 }
 
+- (void)testReturnKeepsLineEndings
+{
+    NSDictionary *cases = @{
+        @"- a|\r\n- b\r\n": @"- a\r\n- |\r\n- b\r\n",
+        @"> a|\r\nb": @"> a\r\n> |\r\nb",
+        @"  a|\r\nb": @"  a\r\n  |\r\nb",
+        @"a\r\nb|": @"a\r\nb\r\n|",
+        @"1. a\r\n2. |": @"1. a\r\n\r\n|",
+        @"- a|\n- b\n": @"- a\n- |\n- b\n",
+        @"ab|": @"ab\n|",
+    };
+    [cases enumerateKeysAndObjectsUsingBlock:
+        ^(NSString *before, NSString *after, BOOL *stop) {
+            [self openMarked:before];
+            [self.editor doCommandBySelector:@selector(insertNewline:)];
+            XCTAssertEqualObjects(self.marked, after);
+        }];
+    [self check:@selector(insertNewParagraph:) from:@"a|\r\nb"
+             to:@"a\r\n\r\n|\r\nb"];
+}
+
 - (void)testReturnEndsList
 {
     for (NSString *marker in @[@"- ", @"2. "])

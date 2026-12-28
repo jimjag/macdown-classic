@@ -166,7 +166,7 @@ NS_INLINE void treat()
         return;
     }
     NSDocumentController *c = [NSDocumentController sharedDocumentController];
-    [c openDocumentWithContentsOfURL:target display:YES completionHandler:
+    [c openFileAtURL:target completionHandler:
      ^(NSDocument *document, BOOL wasOpen, NSError *error) {
          if (!document || wasOpen || error)
              return;
@@ -316,8 +316,8 @@ NS_INLINE void treat()
         NSURL *url = [NSURL fileURLWithPath:path];
         if ([url checkResourceIsReachableAndReturnError:NULL])
         {
-            [c openDocumentWithContentsOfURL:url display:YES
-                           completionHandler:MPDocumentOpenCompletionEmpty];
+            [c openFileAtURL:url
+                completionHandler:MPDocumentOpenCompletionEmpty];
         }
         else
         {

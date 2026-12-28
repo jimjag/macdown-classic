@@ -7,6 +7,7 @@
 //
 
 #import "MPEditorView.h"
+#import "NSTextView+Autocomplete.h"
 
 
 NS_INLINE BOOL MPAreRectsEqual(NSRect r1, NSRect r2)
@@ -166,6 +167,16 @@ NS_INLINE BOOL MPAreRectsEqual(NSRect r1, NSRect r2)
 
 
 #pragma mark - Overrides
+
+- (void)insertNewline:(id)sender
+{
+    NSRange range = self.selectedRange;
+    NSString *lineBreak = [self lineBreakAtLocation:range.location];
+    if ([lineBreak isEqualToString:@"\n"])
+        [super insertNewline:sender];
+    else
+        [self insertText:lineBreak replacementRange:range];
+}
 
 /** Overriden to perform extra operation on text change.
  *

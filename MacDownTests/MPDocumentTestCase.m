@@ -69,16 +69,30 @@
     [self.document close];
     NSURL *url = [self write:content to:
         [[NSUUID UUID].UUIDString stringByAppendingPathExtension:@"md"]];
-    self.document = [[MPDocument alloc]
+    [self show:[[MPDocument alloc]
         initWithContentsOfURL:url ofType:@"net.daringfireball.markdown"
-                        error:NULL];
-    [[NSDocumentController sharedDocumentController] addDocument:self.document];
-    [self.document makeWindowControllers];
-    [self.document showWindows];
+                        error:NULL]];
     XCTAssertTrue([self waitFor:^BOOL{
         return !self.document.loadedString
             && [self.editor.string isEqualToString:content];
     } timeout:5.0]);
+}
+
+- (void)openUntitled:(NSString *)content
+{
+    [self.document close];
+    [self show:[[MPDocument alloc]
+        initWithType:@"net.daringfireball.markdown" error:NULL]];
+    [self wait:0.2];
+    self.editor.string = content;
+}
+
+- (void)show:(MPDocument *)document
+{
+    self.document = document;
+    [[NSDocumentController sharedDocumentController] addDocument:document];
+    [document makeWindowControllers];
+    [document showWindows];
 }
 
 - (void)wait:(NSTimeInterval)interval

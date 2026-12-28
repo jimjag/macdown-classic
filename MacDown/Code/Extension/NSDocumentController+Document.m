@@ -8,6 +8,18 @@
 
 #import "NSDocumentController+Document.h"
 
+NSURL *MPURLByResolvingLinks(NSURL *url)
+{
+    url = [NSURL fileURLWithPath:url.path];
+    NSURLBookmarkResolutionOptions options =
+        NSURLBookmarkResolutionWithoutUI
+        | NSURLBookmarkResolutionWithoutMounting;
+    NSURL *target = [NSURL URLByResolvingAliasFileAtURL:url options:options
+                                                  error:NULL];
+    return (target ? target : url).URLByResolvingSymlinksInPath;
+}
+
+
 @implementation NSDocumentController (Document)
 
 - (__kindof NSDocument *)createNewEmptyDocumentForURL:(NSURL *)url
@@ -25,6 +37,14 @@
     doc.draft = YES;
     doc.fileURL = url;
     return doc;
+}
+
+- (void)openFileAtURL:(NSURL *)url
+    completionHandler:(void (^)(NSDocument *document, BOOL wasOpen,
+                                NSError *error))handler
+{
+    [self openDocumentWithContentsOfURL:MPURLByResolvingLinks(url) display:YES
+                      completionHandler:handler];
 }
 
 @end

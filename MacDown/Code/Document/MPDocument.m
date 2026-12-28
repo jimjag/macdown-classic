@@ -529,7 +529,9 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
 - (BOOL)writeToURL:(NSURL *)url ofType:(NSString *)typeName
              error:(NSError *__autoreleasing *)outError
 {
-    if (self.preferences.editorEnsuresNewlineAtEndOfFile)
+    // Inserting text would end the input method's composition.
+    if (self.preferences.editorEnsuresNewlineAtEndOfFile
+        && !self.editor.hasMarkedText)
     {
         NSCharacterSet *newline = [NSCharacterSet newlineCharacterSet];
         NSString *text = self.editor.string;
@@ -537,7 +539,8 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
         if (end && ![newline characterIsMember:[text characterAtIndex:end - 1]])
         {
             NSRange selection = self.editor.selectedRange;
-            [self.editor insertText:@"\n" replacementRange:NSMakeRange(end, 0)];
+            [self.editor insertText:[self.editor lineBreakAtLocation:end]
+                   replacementRange:NSMakeRange(end, 0)];
             self.editor.selectedRange = selection;
         }
     }
@@ -1480,7 +1483,11 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
     if (location == newlineBefore + 1 && location == newlineAfter)
         [self.editor insertNewline:self];
     else
-        [self.editor insertText:@"\n\n"];
+    {
+        NSString *lineBreak = [self.editor lineBreakAtLocation:location];
+        [self.editor insertText:[lineBreak stringByAppendingString:lineBreak]
+               replacementRange:range];
+    }
 }
 
 - (IBAction)setEditorOneQuarter:(id)sender
@@ -1900,11 +1907,13 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
     NSString *title = nil;
     NSString *string = self.editor.string;
     if (self.preferences.htmlDetectFrontMatter)
-        title = [[[string frontMatter:NULL] objectForKey:@"title"] description];
-    if (title)
-        return title;
-
-    title = string.titleString;
+    {
+        id frontMatter = [string frontMatter:NULL];
+        if ([frontMatter respondsToSelector:@selector(objectForKey:)])
+            title = [[frontMatter objectForKey:@"title"] description];
+    }
+    if (!title.length)
+        title = string.titleString;
     if (!title)
         return NSLocalizedString(@"Untitled", @"default filename if no title can be determined");
 
@@ -1961,12 +1970,7 @@ current file somewhere to enable this feature.", \
 - (void)openLinkedFileAtURL:(NSURL *)url
 {
     // Resolve links so that a script cannot pass for a text file.
-    url = [NSURL fileURLWithPath:url.path];
-    NSURLBookmarkResolutionOptions options =
-        NSURLBookmarkResolutionWithoutUI | NSURLBookmarkResolutionWithoutMounting;
-    NSURL *target = [NSURL URLByResolvingAliasFileAtURL:url options:options
-                                                  error:NULL];
-    url = (target ? target : url).URLByResolvingSymlinksInPath;
+    url = MPURLByResolvingLinks(url);
     if (!MPIsTextFileAtURL(url))
     {
         [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[url]];
@@ -2032,6 +2036,7 @@ current file somewhere to enable this feature.", \
                              url.lastPathComponent];
         alert.informativeText = AUTO_CREATE_FAIL_ALERT_INFORMATIVE;
         [alert runModal];
+        return;
     }
 
     // Try to created the file.

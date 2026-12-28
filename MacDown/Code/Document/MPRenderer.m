@@ -179,7 +179,8 @@ NS_INLINE NSString *MPGetHTML(
 
     NSString *titleTag = @"";
     if (title.length)
-        titleTag = [NSString stringWithFormat:@"<title>%@</title>", title];
+        titleTag = [NSString stringWithFormat:@"<title>%@</title>",
+                    [HBEscapingFunctions htmlEscapingFunction](title)];
 
     NSDictionary *context = @{
         @"title": title ? title : @"",

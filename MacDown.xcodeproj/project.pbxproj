@@ -93,6 +93,7 @@
 		A1C0DE0127F0000100000020 /* MPDocumentTestCase.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000021 /* MPDocumentTestCase.m */; };
 		A1C0DE0127F0000100000022 /* MPEditingTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000023 /* MPEditingTests.m */; };
 		A1C0DE0127F0000100000024 /* MPPreviewTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000025 /* MPPreviewTests.m */; };
+		A1C0DE0127F0000100000030 /* MPFileTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000031 /* MPFileTests.m */; };
 		A1C0DE0127F0000100000012 /* MPSettingsImportTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000013 /* MPSettingsImportTests.m */; };
 		A1C0DE0127F0000100000014 /* MPSettingsImport.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000015 /* MPSettingsImport.m */; };
 		B5C5C1666A506FEA86435D25 /* libPods-macdown-cmd.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 263367245B2D78A42C2F19D7 /* libPods-macdown-cmd.a */; };
@@ -503,6 +504,7 @@
 		A1C0DE0127F0000100000021 /* MPDocumentTestCase.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPDocumentTestCase.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000023 /* MPEditingTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPEditingTests.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000025 /* MPPreviewTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPPreviewTests.m; sourceTree = "<group>"; };
+		A1C0DE0127F0000100000031 /* MPFileTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPFileTests.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000026 /* MPDocumentTestCase.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MPDocumentTestCase.h; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000013 /* MPSettingsImportTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPSettingsImportTests.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000015 /* MPSettingsImport.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPSettingsImport.m; sourceTree = "<group>"; };
@@ -857,6 +859,7 @@
 				A1C0DE0127F0000100000021 /* MPDocumentTestCase.m */,
 				A1C0DE0127F0000100000023 /* MPEditingTests.m */,
 				A1C0DE0127F0000100000025 /* MPPreviewTests.m */,
+				A1C0DE0127F0000100000031 /* MPFileTests.m */,
 				A1C0DE0127F0000100000013 /* MPSettingsImportTests.m */,
 				1FCDCA311944F96E00B1F966 /* MPPreferencesTests.m */,
 				1FFF301C1948A5320009AF24 /* MPStringLookupTests.m */,
@@ -1277,6 +1280,7 @@
 				A1C0DE0127F0000100000020 /* MPDocumentTestCase.m in Sources */,
 				A1C0DE0127F0000100000022 /* MPEditingTests.m in Sources */,
 				A1C0DE0127F0000100000024 /* MPPreviewTests.m in Sources */,
+				A1C0DE0127F0000100000030 /* MPFileTests.m in Sources */,
 				A1C0DE0127F0000100000012 /* MPSettingsImportTests.m in Sources */,
 				1FFF301D1948A5320009AF24 /* MPStringLookupTests.m in Sources */,
 			);

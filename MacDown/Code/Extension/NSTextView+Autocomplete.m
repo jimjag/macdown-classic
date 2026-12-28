@@ -83,6 +83,24 @@ static NSString * const kMPBlockquoteLinePattern = @"^((?:\\> ?)+).*$";
 }
 
 
+/** The line break that the text near the location uses. */
+- (NSString *)lineBreakAtLocation:(NSUInteger)location
+{
+    NSString *content = self.string;
+    NSRange before = NSMakeRange(0, location);
+    NSRange after = NSMakeRange(location, content.length - location);
+    NSRange found = [content rangeOfString:@"\n"
+                                   options:NSLiteralSearch | NSBackwardsSearch
+                                     range:before];
+    if (found.location == NSNotFound)
+        found = [content rangeOfString:@"\n" options:NSLiteralSearch
+                                 range:after];
+    if (found.location == NSNotFound || !found.location
+        || [content characterAtIndex:found.location - 1] != '\r')
+        return @"\n";
+    return @"\r\n";
+}
+
 - (void)insertSpacesForTab
 {
     NSString *spaces = @"    ";
@@ -571,7 +589,7 @@ static NSString * const kMPBlockquoteLinePattern = @"^((?:\\> ?)+).*$";
         return NO;
 
     [self insertNewline:self];
-    location += 1;  // Shift for inserted newline.
+    location = self.selectedRange.location;
 
     NSString *indent = [line substringWithRange:[result rangeAtIndex:1]];
     NSUInteger contentLength = content.length;
@@ -625,7 +643,7 @@ static NSString * const kMPBlockquoteLinePattern = @"^((?:\\> ?)+).*$";
 
     NSRange markersRange = [result rangeAtIndex:1];
     NSString *markers = [line substringWithRange:markersRange];
-    NSUInteger nextLineStart = selectedRange.location + 1;
+    NSUInteger nextLineStart = self.selectedRange.location;
 
     // Has identical markers. Accept this.
     NSRange nextMarkersRange = NSMakeRange(nextLineStart, markersRange.length);

@@ -14,8 +14,10 @@
 @property (readonly) WebView *preview;
 @property (readonly) MPRenderer *renderer;
 @property (readonly) NSString *loadedString;
+@property (readonly) NSString *presumedFileName;
 @property (readonly) BOOL alreadyRenderingInWeb;
 - (void)unindent:(id)sender;
+- (void)insertNewParagraph:(id)sender;
 - (void)toggleOrderedList:(id)sender;
 - (void)toggleUnorderedList:(id)sender;
 - (void)toggleBlockquote:(id)sender;
@@ -34,6 +36,8 @@
 - (void)setPreference:(id)value forKey:(NSString *)key;
 - (NSURL *)write:(NSString *)content to:(NSString *)name;
 - (void)open:(NSString *)content;
+- (void)openUntitled:(NSString *)content;
+- (void)show:(MPDocument *)document;
 - (void)wait:(NSTimeInterval)interval;
 - (BOOL)waitFor:(BOOL (^)(void))condition timeout:(NSTimeInterval)timeout;
 
