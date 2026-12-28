@@ -8,14 +8,6 @@ MacDown Classic can be installed next to MacDown. On first launch it copies your
 
 Download the zip file from the [releases page](https://github.com/jimjag/macdown-classic/releases), open it, and move MacDown Classic to your Applications folder.
 
-The app is not notarized by Apple, so macOS blocks it the first time you open it. To allow it:
-
-1. Try to open MacDown Classic, and close the warning.
-2. Open System Settings and click **Privacy & Security**.
-3. Scroll down, click **Open Anyway**, and then click **Open**.
-
-You only need to do this once. Apple describes these steps in [Safely open apps on your Mac](https://support.apple.com/en-us/102445).
-
 ## Screenshot
 
 ![screenshot](assets/screenshot.png)
