@@ -13,6 +13,8 @@
 @property (readonly) NSTextView *editor;
 @property (readonly) WebView *preview;
 @property (readonly) MPRenderer *renderer;
+@property (readonly) NSArray<NSNumber *> *webViewHeaderLocations;
+@property (readonly) NSArray<NSNumber *> *editorHeaderLocations;
 @property (readonly) NSString *loadedString;
 @property (readonly) NSString *presumedFileName;
 @property (readonly) BOOL alreadyRenderingInWeb;
@@ -21,6 +23,7 @@
 - (void)toggleOrderedList:(id)sender;
 - (void)toggleUnorderedList:(id)sender;
 - (void)toggleBlockquote:(id)sender;
+- (void)updateHeaderLocations;
 - (void)openOrCreateFileForUrl:(NSURL *)url;
 @end
 

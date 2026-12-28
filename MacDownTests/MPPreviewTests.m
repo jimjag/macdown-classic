@@ -165,6 +165,46 @@
 }
 
 
+#pragma mark - Rendering
+
+- (void)testScrollAnchorsMatchPreview
+{
+    [self setPreference:@YES forKey:@"extensionFencedCode"];
+    [self setPreference:@YES forKey:@"htmlDetectFrontMatter"];
+    [self setPreference:@YES forKey:@"editorSyncScrolling"];
+    NSMutableString *filler = [NSMutableString string];
+    for (int i = 0; i < 300; i++)
+        [filler appendFormat:@"\n\nline %d", i];
+
+    NSDictionary *cases = @{
+        @"# A\n\n```sh\n# one\n# two\n```\n\nB\n===\n\nC\n---\n\n#D": @4,
+        @"---\ntitle: x\n# note\n---\n\n# A\n---\n\n***\n\n## B": @2,
+        @"~~~\n# x\n```\n~~~\n\n# A\n\n    # code\n\n> # quoted": @1,
+        @"<h1>raw</h1>\n\n<!--\n# x\n-->\n\n# A\n\n- # item\n\n# B": @2,
+        @"a ![](x.png)\n\n![](y.png)\n\n# A": @2,
+        // A fence cannot start inside a paragraph.
+        @"text\n```\n# A\n```\n\n# B": @1,
+        @"![](x.png)\n# A\n\n![](y.png)\n---\n\n![](z.png)\n> q": @4,
+        @"- a\n- b\n---\n\n- c\n\n- d\n===\n\n# A": @3,
+        @"![](x.png)\nTitle\n===\n\n# A": @3,
+        @"![a][r]\n\n ![](x_(1).png)\n\n<img src=\"x\">\n\n# A\n\n[r]: x.png": @4,
+        @"[a]: http://x.y\n---\n\na | b\n--- | ---\n1 | 2\n---\n\n# A": @1,
+        @"![a][none]\n\n![R][]\n\n# A\n\n[r]: x.png": @2,
+        @"<div>\n\n# x\n\n</div>\n\n# A": @1,
+    };
+    [cases enumerateKeysAndObjectsUsingBlock:
+        ^(NSString *text, NSNumber *count, BOOL *stop) {
+            [self open:[text stringByAppendingString:filler]];
+            XCTAssertTrue([self waitForPreview:@"line 299"]);
+            [self.document updateHeaderLocations];
+            XCTAssertEqual(self.document.webViewHeaderLocations.count,
+                           count.unsignedIntegerValue, @"%@", text);
+            XCTAssertEqual(self.document.editorHeaderLocations.count,
+                           count.unsignedIntegerValue, @"%@", text);
+        }];
+}
+
+
 #pragma mark - Slow resources
 
 /** Open a document with an image from a server that never answers. */

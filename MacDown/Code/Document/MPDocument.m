@@ -18,6 +18,7 @@
 #import "NSDocumentController+Document.h"
 #import "NSPasteboard+Types.h"
 #import "NSString+Lookup.h"
+#import "NSString+Markdown.h"
 #import "NSTextView+Autocomplete.h"
 #import "DOMNode+Text.h"
 #import "MPPreferences.h"
@@ -36,6 +37,17 @@
 
 static NSString * const kMPDefaultAutosaveName = @"Untitled";
 static NSTimeInterval const kMPPreviewLoadTimeout = 1.0;
+
+// Must find the same elements as -[NSString scrollAnchorsFrom:withFencedCode:].
+// Only headings from Markdown have a "toc_" ID, not those from raw HTML.
+static NSString * const kMPScrollAnchorScript =
+    @"[].filter.call(document.querySelectorAll('h1, h2, h3, h4, h5, h6, p > img:only-child'),"
+    @" function (n) {"
+    @"   for (var p = n.parentNode; p; p = p.parentNode)"
+    @"     if (p.nodeName == 'LI' || p.nodeName == 'BLOCKQUOTE') return false;"
+    @"   if (n.nodeName == 'IMG') return !n.parentNode.textContent.trim();"
+    @"   return n.id.indexOf('toc_') == 0;"
+    @" }).map(function (n) { return n.getBoundingClientRect().top; })";
 
 
 NS_INLINE NSString *MPEditorPreferenceKeyWithValueKey(NSString *key)
@@ -1872,7 +1884,7 @@ completionHandler:(void (^)(NSError *error))handler
     CGFloat offset = NSMinY(self.preview.enclosingScrollView.contentView.bounds);
     NSMutableArray<NSNumber *> *locations = [NSMutableArray array];
 
-    _webViewHeaderLocations = [[self.preview.mainFrame.javaScriptContext evaluateScript:@"var arr = Array.prototype.slice.call(document.querySelectorAll(\"h1, h2, h3, h4, h5, h6, img:only-child\")); arr.map(function(n){ return n.getBoundingClientRect().top })"] toArray];
+    _webViewHeaderLocations = [[self.preview.mainFrame.javaScriptContext evaluateScript:kMPScrollAnchorScript] toArray];
     
     // add offset to all numbers
     for (NSNumber *location in _webViewHeaderLocations)
@@ -1884,44 +1896,28 @@ completionHandler:(void (^)(NSError *error))handler
     
 
     // Next, cache the locations of all of the reference nodes in the editor view.
-    NSInteger characterCount = 0;
     NSLayoutManager *layoutManager = [self.editor layoutManager];
-    NSArray<NSString *> *documentLines = [self.editor.string componentsSeparatedByString:@"\n"];
     [locations removeAllObjects];
 
-    // These are the patterns for markdown headers and images respectively. we're only going to
-    // handle images that are not inline with other text/images
-    NSRegularExpression *dashRegex = [NSRegularExpression regularExpressionWithPattern:@"^([-]+)$" options:0 error:nil];
-    NSRegularExpression *headerRegex = [NSRegularExpression regularExpressionWithPattern:@"^(#+)\\s" options:0 error:nil];
-    NSRegularExpression *imgRegex = [NSRegularExpression regularExpressionWithPattern:@"^!\\[[^\\]]*\\]\\([^)]*\\)$" options:0 error:nil];
-    BOOL previousLineHadContent = NO;
-    
     CGFloat editorContentHeight = ceilf(NSHeight(self.editor.enclosingScrollView.documentView.bounds));
     CGFloat editorVisibleHeight = ceilf(NSHeight(self.editor.enclosingScrollView.contentView.bounds));
 
-    // We start by splitting our document into lines, and then searching
-    // line by line for headers or images.
-    for (NSInteger lineNumber = 0; lineNumber < [documentLines count]; lineNumber++)
+    NSString *markdown = self.editor.string;
+    NSUInteger start = 0;
+    if (self.preferences.htmlDetectFrontMatter)
+        [markdown frontMatter:&start];
+    NSArray<NSValue *> *anchors =
+        [markdown scrollAnchorsFrom:start
+                    withFencedCode:self.preferences.extensionFencedCode];
+    for (NSValue *anchor in anchors)
     {
-        NSString *line = documentLines[lineNumber];
-        
-        if ((previousLineHadContent && [dashRegex numberOfMatchesInString:line options:0 range:NSMakeRange(0, [line length])]) ||
-            [imgRegex numberOfMatchesInString:line options:0 range:NSMakeRange(0, [line length])] ||
-            [headerRegex numberOfMatchesInString:line options:0 range:NSMakeRange(0, [line length])])
-        {
-            // Calculate where this header/image appears vertically in the editor
-            NSRange glyphRange = [layoutManager glyphRangeForCharacterRange:NSMakeRange(characterCount, [line length]) actualCharacterRange:nil];
-            NSRect topRect = [layoutManager boundingRectForGlyphRange:glyphRange inTextContainer:[self.editor textContainer]];
-            CGFloat headerY = NSMidY(topRect);
+        // Calculate where this header/image appears vertically in the editor
+        NSRange glyphRange = [layoutManager glyphRangeForCharacterRange:anchor.rangeValue actualCharacterRange:nil];
+        NSRect topRect = [layoutManager boundingRectForGlyphRange:glyphRange inTextContainer:[self.editor textContainer]];
+        CGFloat headerY = NSMidY(topRect);
 
-            if(headerY <= editorContentHeight - editorVisibleHeight){
-                [locations addObject:@(headerY)];
-            }
-        }
-        
-        previousLineHadContent = [line length] && ![dashRegex numberOfMatchesInString:line options:0 range:NSMakeRange(0, [line length])];
-        
-        characterCount += [line length] + 1;
+        if (headerY <= editorContentHeight - editorVisibleHeight)
+            [locations addObject:@(headerY)];
     }
 
     _editorHeaderLocations = [locations copy];

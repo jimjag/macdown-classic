@@ -94,6 +94,7 @@
 		A1C0DE0127F0000100000022 /* MPEditingTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000023 /* MPEditingTests.m */; };
 		A1C0DE0127F0000100000024 /* MPPreviewTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000025 /* MPPreviewTests.m */; };
 		A1C0DE0127F0000100000030 /* MPFileTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000031 /* MPFileTests.m */; };
+		A1C0DE0127F0000100000040 /* NSString+Markdown.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000041 /* NSString+Markdown.m */; };
 		A1C0DE0127F0000100000032 /* MPFileWatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000033 /* MPFileWatcher.m */; };
 		A1C0DE0127F0000100000035 /* MPTextFormat.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000036 /* MPTextFormat.m */; };
 		A1C0DE0127F0000100000012 /* MPSettingsImportTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000013 /* MPSettingsImportTests.m */; };
@@ -507,6 +508,8 @@
 		A1C0DE0127F0000100000023 /* MPEditingTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPEditingTests.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000025 /* MPPreviewTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPPreviewTests.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000031 /* MPFileTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPFileTests.m; sourceTree = "<group>"; };
+		A1C0DE0127F0000100000041 /* NSString+Markdown.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "NSString+Markdown.m"; sourceTree = "<group>"; };
+		A1C0DE0127F0000100000042 /* NSString+Markdown.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "NSString+Markdown.h"; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000033 /* MPFileWatcher.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPFileWatcher.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000034 /* MPFileWatcher.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MPFileWatcher.h; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000036 /* MPTextFormat.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPTextFormat.m; sourceTree = "<group>"; };
@@ -593,6 +596,8 @@
 				1F3FC87B1C854E1C000965E1 /* NSPasteboard+Types.m */,
 				1F0D9D5E194AC7CF008E1856 /* NSString+Lookup.h */,
 				1F0D9D5F194AC7CF008E1856 /* NSString+Lookup.m */,
+				A1C0DE0127F0000100000042 /* NSString+Markdown.h */,
+				A1C0DE0127F0000100000041 /* NSString+Markdown.m */,
 				1F0D9D60194AC7CF008E1856 /* NSTextView+Autocomplete.h */,
 				1F0D9D61194AC7CF008E1856 /* NSTextView+Autocomplete.m */,
 				1F847BC41DCC9DB600A47385 /* NSUserDefaults+Suite.h */,
@@ -1242,6 +1247,7 @@
 				1F33F2A41A3B56D20001C849 /* NSColor+HTML.m in Sources */,
 				1F5A37141C869C81006E63E7 /* MPPlugInController.m in Sources */,
 				1F0D9D65194AC7CF008E1856 /* NSString+Lookup.m in Sources */,
+				A1C0DE0127F0000100000040 /* NSString+Markdown.m in Sources */,
 				1F3FC87C1C854E1C000965E1 /* NSPasteboard+Types.m in Sources */,
 				1F8A835E1953454F00B6BF69 /* HGMarkdownHighlightingStyle.m in Sources */,
 				1F33F2A11A3B4B660001C849 /* MPDocumentSplitView.m in Sources */,
