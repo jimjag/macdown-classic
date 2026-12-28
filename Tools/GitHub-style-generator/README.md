@@ -7,3 +7,5 @@ npm install
 npm update primer-markdown
 make
 ```
+
+Commit the regenerated CSS. The app build does not run this tool.
