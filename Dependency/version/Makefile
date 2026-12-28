@@ -1,9 +1,9 @@
 ALL: version.h
 
-version.h:
+version.h: FORCE
 	bash ../../Tools/generate_version_header.sh
 
-.PHONY: install clean distclean
+.PHONY: FORCE install clean distclean
 
 install: ALL
 
