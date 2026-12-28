@@ -4,7 +4,6 @@
 from __future__ import print_function
 
 import os
-import re
 import shutil
 import zipfile
 
@@ -24,8 +23,6 @@ OSASCRIPT = '/usr/bin/osascript'
 BUILD_DIR = os.path.join(ROOT_DIR, 'Build')
 APP_NAME = 'MacDown Classic.app'
 ZIP_NAME = 'MacDown Classic.app.zip'
-
-TERM_ENCODING = 'utf-8'
 
 
 def print_value(key, value):
@@ -70,18 +67,11 @@ def main():
 
     print('Building application archive...')
     os.chdir(BUILD_DIR)
-    output = execute(
+    archive_path = os.path.join(BUILD_DIR, 'MacDown.xcarchive')
+    execute(
         XCODEBUILD, 'archive', '-workspace', '../MacDown.xcworkspace',
-        '-scheme', 'MacDown',
+        '-scheme', 'MacDown', '-archivePath', archive_path,
     )
-    if isinstance(output, bytes):
-        output = output.decode(TERM_ENCODING)
-    match = re.search(
-        r'^\s*ARCHIVE_PATH: (.+)$',
-        output,
-        re.MULTILINE,
-    )
-    archive_path = match.group(1)
 
     print('Exporting application bundle...')
     source_app_path = os.path.join(
