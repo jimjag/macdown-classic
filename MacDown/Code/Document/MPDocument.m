@@ -33,6 +33,7 @@
 #import <JavaScriptCore/JavaScriptCore.h>
 
 static NSString * const kMPDefaultAutosaveName = @"Untitled";
+static NSTimeInterval const kMPPreviewLoadTimeout = 1.0;
 
 
 NS_INLINE NSString *MPEditorPreferenceKeyWithValueKey(NSString *key)
@@ -212,6 +213,7 @@ typedef NS_ENUM(NSUInteger, MPWordCountType) {
 @property (nonatomic) BOOL needsToUnregister;
 @property (nonatomic) BOOL alreadyRenderingInWeb;
 @property (nonatomic) BOOL renderToWebPending;
+@property (nonatomic) NSUInteger previewLoadCount;
 @property (strong) NSArray<NSNumber *> *webViewHeaderLocations;
 @property (strong) NSArray<NSNumber *> *editorHeaderLocations;
 @property (nonatomic) BOOL inLiveScroll;
@@ -229,6 +231,9 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
 {
     __weak MPDocument *weakObj = doc;
     return ^{
+        // The editor is gone if the document closed in the meantime.
+        if (!weakObj.needsToUnregister)
+            return;
         WebView *webView = weakObj.preview;
         NSWindow *window = webView.window;
         @synchronized(window) {
@@ -482,6 +487,8 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
         [self.highlighter deactivate];
         self.highlighter.targetTextView = nil;
         self.highlighter = nil;
+        self.renderer.dataSource = nil;
+        self.renderer.delegate = nil;
         self.renderer = nil;
         self.preview.frameLoadDelegate = nil;
         self.preview.policyDelegate = nil;
@@ -1115,8 +1122,28 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
 #endif
 
     // Reload the page if there's not valid tree to work with.
+    // An unfinished load reports its end now, so set the flag again after it.
+    [self.preview.mainFrame stopLoading];
+    self.alreadyRenderingInWeb = YES;
     [self.preview.mainFrame loadHTMLString:html baseURL:baseUrl];
     self.currentBaseUrl = baseUrl;
+
+    NSUInteger count = ++self.previewLoadCount;
+    __weak MPDocument *weakSelf = self;
+    dispatch_after(
+        dispatch_time(DISPATCH_TIME_NOW, kMPPreviewLoadTimeout * NSEC_PER_SEC),
+        dispatch_get_main_queue(), ^{
+            [weakSelf previewLoadDidTimeOut:count];
+        });
+}
+
+/** Stop waiting for a load, so that a slow image cannot block the preview. */
+- (void)previewLoadDidTimeOut:(NSUInteger)count
+{
+    if (count != self.previewLoadCount || !self.alreadyRenderingInWeb
+        || !self.needsToUnregister)
+        return;
+    [self webView:self.preview didFinishLoadForFrame:self.preview.mainFrame];
 }
 
 
@@ -1927,6 +1954,34 @@ current file somewhere to enable this feature.", \
 @"preview navigation error information")
 
 
+/** Open a text file here, and show any other file in Finder.
+ *
+ * A document must not be able to launch an app or a script.
+ */
+- (void)openLinkedFileAtURL:(NSURL *)url
+{
+    // Resolve links so that a script cannot pass for a text file.
+    url = [NSURL fileURLWithPath:url.path];
+    NSURLBookmarkResolutionOptions options =
+        NSURLBookmarkResolutionWithoutUI | NSURLBookmarkResolutionWithoutMounting;
+    NSURL *target = [NSURL URLByResolvingAliasFileAtURL:url options:options
+                                                  error:NULL];
+    url = (target ? target : url).URLByResolvingSymlinksInPath;
+    if (!MPIsTextFileAtURL(url))
+    {
+        [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[url]];
+        return;
+    }
+
+    NSDocumentController *controller =
+        [NSDocumentController sharedDocumentController];
+    [controller openDocumentWithContentsOfURL:url display:YES completionHandler:
+        ^(NSDocument *document, BOOL wasOpen, NSError *error) {
+            if (error)
+                [controller presentError:error];
+        }];
+}
+
 - (void)openOrCreateFileForUrl:(NSURL *)url
 {
     // Simply open the file if it is not local, or exists already.
@@ -1947,7 +2002,10 @@ current file somewhere to enable this feature.", \
     
     if (reachable)
     {
-        [[NSWorkspace sharedWorkspace] openURL:url];
+        if (file)
+            [self openLinkedFileAtURL:url];
+        else
+            [[NSWorkspace sharedWorkspace] openURL:url];
         return;
     }
 

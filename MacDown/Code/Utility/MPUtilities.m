@@ -9,6 +9,7 @@
 #import "MPUtilities.h"
 #import "NSString+Lookup.h"
 #import <JavaScriptCore/JavaScriptCore.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 NSString * const kMPStylesDirectoryName = @"Styles";
 NSString * const kMPStyleFileExtension = @"css";
@@ -153,6 +154,23 @@ NSString *MPReadFileOfPath(NSString *path)
     if (error)
         return @"";
     return s;
+}
+
+BOOL MPIsTextFileAtURL(NSURL *url)
+{
+    NSNumber *regular = nil;
+    UTType *type = nil;
+    [url getResourceValue:&regular forKey:NSURLIsRegularFileKey error:NULL];
+    [url getResourceValue:&type forKey:NSURLContentTypeKey error:NULL];
+    if (!regular.boolValue)
+        return NO;
+
+    // Other apps can give these extensions a type of their own.
+    NSString *extension = url.pathExtension.lowercaseString;
+    if ([@[@"md", @"markdown"] containsObject:extension])
+        return YES;
+    return [type conformsToType:UTTypePlainText]
+        && ![type conformsToType:UTTypeSourceCode];
 }
 
 NSDictionary *MPGetDataMap(NSString *name)

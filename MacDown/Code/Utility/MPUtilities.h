@@ -33,6 +33,7 @@ NSString *MPStylePathForName(NSString *name);
 NSString *MPThemePathForName(NSString *name);
 NSURL *MPHighlightingThemeURLForName(NSString *name);
 NSString *MPReadFileOfPath(NSString *path);
+BOOL MPIsTextFileAtURL(NSURL *url);
 
 NSDictionary *MPGetDataMap(NSString *name);
 

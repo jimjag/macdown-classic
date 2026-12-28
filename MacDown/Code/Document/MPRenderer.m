@@ -540,18 +540,23 @@ NS_INLINE void MPFreeHTMLRenderer(hoedown_renderer *htmlRenderer)
         dispatch_sync(dispatch_get_main_queue(), ^{
             markdown = [[self.dataSource rendererMarkdown:self] copy];
         });
+        if (!markdown)  // The document is closed.
+            return;
 
         // Parse in backgound
         [self parseMarkdown:markdown];
         
         // Wait untils is renderer has finished loading OR until the maxDelay has passed
         // This should result in overall faster update times
-        NSDate *start = [NSDate date];
-        __block BOOL rendererIsLoading = true;
-        while (rendererIsLoading || [start timeIntervalSinceNow] >= maxDelay) {
+        NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:maxDelay];
+        while (limit.timeIntervalSinceNow > 0) {
+            __block BOOL rendererIsLoading = NO;
             dispatch_sync(dispatch_get_main_queue(), ^{
                 rendererIsLoading = [self.dataSource rendererLoading];
             });
+            if (!rendererIsLoading)
+                break;
+            [NSThread sleepForTimeInterval:0.02];
         }
         
         // Render on main thread
