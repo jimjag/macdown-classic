@@ -71,7 +71,6 @@ After cloning the repository, run the following commands inside the repository r
     bundle config set --local path .bundle
     bundle install
     bundle exec pod install
-    make -C Dependency/peg-markdown-highlight
 
 and open `MacDown.xcworkspace` in Xcode. The first command initialises the dependency submodule(s) used in MacDown; the others install CocoaPods into `.bundle` and use it to fetch the remaining dependencies.
 

@@ -108,13 +108,6 @@
 			remoteGlobalIDString = 1FA6DE201941CC9E000409FB;
 			remoteInfo = MarkPad;
 		};
-		1FE2197719534A5D00DB931F /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 1F8A837E195348C500B6BF69 /* peg-markdown-highlight.xcodeproj */;
-			proxyType = 1;
-			remoteGlobalIDString = 1F8A836B195348C500B6BF69;
-			remoteInfo = "peg-markdown-highlight";
-		};
 		905EF1B4196164DD00FC3CE9 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 1FA6DE191941CC9E000409FB /* Project object */;
@@ -906,6 +899,7 @@
 			buildConfigurationList = 1FA6DE551941CC9E000409FB /* Build configuration list for PBXNativeTarget "MacDown" */;
 			buildPhases = (
 				B4334ECDC0751C835C1600D7 /* [CP] Check Pods Manifest.lock */,
+				A1C0DE0127F0000100000003 /* Generate Markdown Parser */,
 				1FA6DE1D1941CC9E000409FB /* Sources */,
 				1FA6DE1E1941CC9E000409FB /* Frameworks */,
 				1FF16580199A6C950080D9A5 /* Fetch Prism Resources */,
@@ -920,7 +914,6 @@
 			);
 			dependencies = (
 				905EF1B5196164DD00FC3CE9 /* PBXTargetDependency */,
-				1FE2197819534A5D00DB931F /* PBXTargetDependency */,
 			);
 			name = MacDown;
 			productName = MarkPad;
@@ -1081,6 +1074,26 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		A1C0DE0127F0000100000003 /* Generate Markdown Parser */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Dependency/peg-markdown-highlight/pmh_grammar.leg",
+				"$(SRCROOT)/Dependency/peg-markdown-highlight/pmh_parser_head.c",
+				"$(SRCROOT)/Dependency/peg-markdown-highlight/pmh_parser_foot.c",
+				"$(SRCROOT)/Dependency/peg-markdown-highlight/tools/combine_parser_files.sh",
+			);
+			name = "Generate Markdown Parser";
+			outputPaths = (
+				"$(SRCROOT)/Dependency/peg-markdown-highlight/pmh_parser.c",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "make -C \"$SRCROOT/Dependency/peg-markdown-highlight\"\n";
+			showEnvVarsInLog = 0;
+		};
 		1E02F0A95AAEBCEF65493F5F /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -1297,11 +1310,6 @@
 			isa = PBXTargetDependency;
 			target = 1FA6DE201941CC9E000409FB /* MacDown */;
 			targetProxy = 1FA6DE491941CC9E000409FB /* PBXContainerItemProxy */;
-		};
-		1FE2197819534A5D00DB931F /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = "peg-markdown-highlight";
-			targetProxy = 1FE2197719534A5D00DB931F /* PBXContainerItemProxy */;
 		};
 		905EF1B5196164DD00FC3CE9 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
