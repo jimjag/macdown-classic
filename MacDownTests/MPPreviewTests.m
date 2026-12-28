@@ -8,6 +8,7 @@
 #import <sys/resource.h>
 #import <sys/socket.h>
 #import "MPDocumentTestCase.h"
+#import "NSString+Markdown.h"
 
 @interface MPPreviewTests : MPDocumentTestCase
 @property (strong) NSMutableArray *launched;
@@ -203,6 +204,15 @@
         @"[a]: http://x.y\n---\n\na | b\n--- | ---\n1 | 2\n---\n\n# A": @1,
         @"![a][none]\n\n![R][]\n\n# A\n\n[r]: x.png": @2,
         @"<div>\n\n# x\n\n</div>\n\n# A": @1,
+        // A link definition acts as a blank line.
+        @"![](x.png)\n[r]: x.png\n\n# A": @2,
+        @"![](x.png)\n[r]:\n  x.png\n  'title'\ntext\n\n# A": @2,
+        @"![a][r]\r\r[r]:\r  x.png\r\r# A\r": @2,
+        @"![](x.png)\n[r]: not a definition\n\n# A": @1,
+        @"![](x.png)\n[r]: x\"y z\"\n\n# A": @1,
+        @"text\n[r]: x.png \"title\"\n---\n\n# A": @1,
+        @"- a\n[r]: x.png\n# A": @1,
+        @"[r]: not a definition\n---\n\n# A": @2,
     };
     [cases enumerateKeysAndObjectsUsingBlock:
         ^(NSString *text, NSNumber *count, BOOL *stop) {
@@ -213,6 +223,27 @@
                            count.unsignedIntegerValue, @"%@", text);
             XCTAssertEqual(self.document.editorHeaderLocations.count,
                            count.unsignedIntegerValue, @"%@", text);
+        }];
+}
+
+- (void)testScrollAnchorsAreOnHeadings
+{
+    NSDictionary *cases = @{
+        @"# A\n\nB\n===\n\nC\n---\n": @[@"# A", @"B", @"C"],
+        @"text\nB\n===\n": @[@"B"],
+        @"A\r\n===\r\n\r\ntext\r\nB\r\n---": @[@"A", @"B"],
+        @"- a\n- b\n---\n": @[@"- b"],
+        @"===\n\n# A": @[@"===", @"# A"],
+        @"text\n[r]: x.png\n===\n": @[@"==="],
+        @"[r]: x.png\r(title)\r===": @[@"==="],
+    };
+    [cases enumerateKeysAndObjectsUsingBlock:
+        ^(NSString *text, NSArray *expected, BOOL *stop) {
+            NSMutableArray *lines = [NSMutableArray array];
+            for (NSValue *anchor in [text scrollAnchorsFrom:0
+                                             withFencedCode:YES])
+                [lines addObject:[text substringWithRange:anchor.rangeValue]];
+            XCTAssertEqualObjects(lines, expected, @"%@", text);
         }];
 }
 

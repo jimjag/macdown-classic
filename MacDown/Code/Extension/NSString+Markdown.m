@@ -45,7 +45,11 @@ static NSString * const kMPRulePattern =
 static NSString * const kMPUnderlinePattern = @"^(?:=+|-+) *$";
 static NSString * const kMPItemPattern = @"^ *(?:[*+-]|[0-9]+\\.) ";
 static NSString * const kMPQuotePattern = @"^ {0,3}>";
-static NSString * const kMPDefinitionPattern = @"^ {0,3}\\[[^\\]]+\\]:";
+static NSString * const kMPFootnotePattern = @"^ {0,3}\\[\\^[^\\]]*\\]:";
+// The %@ is the name. The address and the title can be on lines of their own.
+static NSString * const kMPDefinitionFormat =
+    @"(?m)^ {0,3}\\[%@\\]: *+[\\r\\n]?+ *+<?+[^ \\r\\n]++ *+"
+    @"(?:$(?:[\\r\\n] *[\"'(][^\\r\\n]+[\"')] *$)?|[\"'(][^\\r\\n]+[\"')] *$)";
 static NSString * const kMPTableRulePattern = @"^(?=.*\\|)(?=.*-)[ |:-]+$";
 static NSString * const kMPImagePattern =
     @"^ {0,3}(?:!\\[[^\\]]*\\](?:\\([^()]*+(?:\\([^()]*\\)[^()]*+)*\\)"
@@ -128,6 +132,13 @@ static NSString * const kMPTagPattern =
     NSMutableSet *unclosedTags = [NSMutableSet set];
     [self scanLinesFrom:start usingBlock:
         ^NSUInteger(NSString *line, NSRange range, NSUInteger next) {
+            NSUInteger definitionEnd = [self endOfDefinitionAt:range.location];
+            if (definitionEnd != NSNotFound)
+            {
+                // Hoedown replaces these with a blank line before it parses.
+                line = @"";
+                next = definitionEnd;
+            }
             if ([line rangeOfString:@"\t"].length)
                 line = [line stringByReplacingOccurrencesOfString:@"\t"
                                                        withString:@"    "];
@@ -192,6 +203,8 @@ static NSString * const kMPTagPattern =
             if (MPMatch(kMPUnderlinePattern, line)
                 && (block == MPBlockParagraph || !isRule))
             {
+                if (block == MPBlockParagraph)
+                    range = [self rangeOfLineBefore:range.location];
                 [anchors addObject:[NSValue valueWithRange:range]];
                 block = MPBlockNone;
                 return next;
@@ -228,7 +241,7 @@ static NSString * const kMPTagPattern =
             if ([line hasPrefix:@"    "])
                 return next;
 
-            if (MPMatch(kMPDefinitionPattern, line))
+            if (MPMatch(kMPFootnotePattern, line))
                 return next;
 
             NSString *following = [self lineAtLocation:next];
@@ -259,8 +272,11 @@ static NSString * const kMPTagPattern =
     return anchors;
 }
 
+/** The line at a location, or an empty one if it starts a link definition. */
 - (NSString *)lineAtLocation:(NSUInteger)location
 {
+    if ([self endOfDefinitionAt:location] != NSNotFound)
+        return @"";
     __block NSString *result = @"";
     [self scanLinesFrom:location usingBlock:
         ^(NSString *line, NSRange range, NSUInteger next) {
@@ -268,6 +284,42 @@ static NSString * const kMPTagPattern =
             return self.length;
         }];
     return result;
+}
+
+- (NSRange)rangeOfLineBefore:(NSUInteger)location
+{
+    NSUInteger start = 0;
+    NSUInteger end = 0;
+    [self getLineStart:&start end:NULL contentsEnd:&end
+              forRange:NSMakeRange(location - 1, 0)];
+    return NSMakeRange(start, end - start);
+}
+
+/** Find the start of the line after a link definition. */
+- (NSUInteger)endOfDefinitionAt:(NSUInteger)location
+{
+    if (location >= self.length)
+        return NSNotFound;
+    unichar first = [self characterAtIndex:location];
+    if (first != '[' && first != ' ')
+        return NSNotFound;
+
+    static NSRegularExpression *regex = nil;
+    static dispatch_once_t token;
+    dispatch_once(&token, ^{
+        NSString *pattern = [NSString stringWithFormat:kMPDefinitionFormat,
+                             @"(?!\\^)[^\\]\\r\\n]*"];
+        regex = [NSRegularExpression regularExpressionWithPattern:pattern
+                                                          options:0
+                                                            error:NULL];
+    });
+    NSRange found = [regex
+        rangeOfFirstMatchInString:self options:NSMatchingAnchored
+                            range:NSMakeRange(location,
+                                              self.length - location)];
+    if (found.location == NSNotFound)
+        return NSNotFound;
+    return NSMaxRange([self lineRangeForRange:found]);
 }
 
 /** Whether the image in a line has a source, which can be elsewhere. */
@@ -280,7 +332,7 @@ static NSString * const kMPTagPattern =
     if (!name.length)
         name = [reference rangeAtIndex:1];
     NSString *pattern = [NSString stringWithFormat:
-        @"(?m)^ {0,3}\\[%@\\]:", [NSRegularExpression
+        kMPDefinitionFormat, [NSRegularExpression
             escapedPatternForString:[line substringWithRange:name]]];
     return [self rangeOfString:pattern options:NSRegularExpressionSearch
             | NSCaseInsensitiveSearch].location != NSNotFound;
