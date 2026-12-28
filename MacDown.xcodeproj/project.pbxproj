@@ -94,6 +94,8 @@
 		A1C0DE0127F0000100000022 /* MPEditingTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000023 /* MPEditingTests.m */; };
 		A1C0DE0127F0000100000024 /* MPPreviewTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000025 /* MPPreviewTests.m */; };
 		A1C0DE0127F0000100000030 /* MPFileTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000031 /* MPFileTests.m */; };
+		A1C0DE0127F0000100000032 /* MPFileWatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000033 /* MPFileWatcher.m */; };
+		A1C0DE0127F0000100000035 /* MPTextFormat.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000036 /* MPTextFormat.m */; };
 		A1C0DE0127F0000100000012 /* MPSettingsImportTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000013 /* MPSettingsImportTests.m */; };
 		A1C0DE0127F0000100000014 /* MPSettingsImport.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000015 /* MPSettingsImport.m */; };
 		B5C5C1666A506FEA86435D25 /* libPods-macdown-cmd.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 263367245B2D78A42C2F19D7 /* libPods-macdown-cmd.a */; };
@@ -505,6 +507,10 @@
 		A1C0DE0127F0000100000023 /* MPEditingTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPEditingTests.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000025 /* MPPreviewTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPPreviewTests.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000031 /* MPFileTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPFileTests.m; sourceTree = "<group>"; };
+		A1C0DE0127F0000100000033 /* MPFileWatcher.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPFileWatcher.m; sourceTree = "<group>"; };
+		A1C0DE0127F0000100000034 /* MPFileWatcher.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MPFileWatcher.h; sourceTree = "<group>"; };
+		A1C0DE0127F0000100000036 /* MPTextFormat.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPTextFormat.m; sourceTree = "<group>"; };
+		A1C0DE0127F0000100000037 /* MPTextFormat.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MPTextFormat.h; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000026 /* MPDocumentTestCase.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MPDocumentTestCase.h; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000013 /* MPSettingsImportTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPSettingsImportTests.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000015 /* MPSettingsImport.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPSettingsImport.m; sourceTree = "<group>"; };
@@ -614,6 +620,10 @@
 				1F0D9D64194AC7CF008E1856 /* MPUtilities.m */,
 				A1C0DE0127F0000100000016 /* MPSettingsImport.h */,
 				A1C0DE0127F0000100000015 /* MPSettingsImport.m */,
+				A1C0DE0127F0000100000034 /* MPFileWatcher.h */,
+				A1C0DE0127F0000100000033 /* MPFileWatcher.m */,
+				A1C0DE0127F0000100000037 /* MPTextFormat.h */,
+				A1C0DE0127F0000100000036 /* MPTextFormat.m */,
 			);
 			name = Utility;
 			path = Code/Utility;
@@ -1239,6 +1249,8 @@
 				1F2649B01A7406DB00EF6AF3 /* NSDocumentController+Document.m in Sources */,
 				1F0D9D67194AC7CF008E1856 /* MPUtilities.m in Sources */,
 				A1C0DE0127F0000100000014 /* MPSettingsImport.m in Sources */,
+				A1C0DE0127F0000100000032 /* MPFileWatcher.m in Sources */,
+				A1C0DE0127F0000100000035 /* MPTextFormat.m in Sources */,
 				852D523C1E260A6400BA7162 /* MPTerminalPreferencesViewController.m in Sources */,
 				1F0D9D78194AC7F7008E1856 /* MPHtmlPreferencesViewController.m in Sources */,
 				1F0D9D7C194AC7F7008E1856 /* MPPreferences.m in Sources */,

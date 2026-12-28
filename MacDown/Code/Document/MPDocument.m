@@ -23,7 +23,9 @@
 #import "MPPreferences.h"
 #import "MPDocumentSplitView.h"
 #import "MPEditorView.h"
+#import "MPFileWatcher.h"
 #import "MPRenderer.h"
+#import "MPTextFormat.h"
 #import "MPPreferencesViewController.h"
 #import "MPEditorPreferencesViewController.h"
 #import "MPExportPanelAccessoryViewController.h"
@@ -220,6 +222,11 @@ typedef NS_ENUM(NSUInteger, MPWordCountType) {
 
 // Store file content in initializer until nib is loaded.
 @property (copy) NSString *loadedString;
+@property (strong) MPTextFormat *textFormat;
+// The text of the file as this document last read or wrote it.
+@property (copy) NSString *savedString;
+@property (copy) NSString *writtenString;
+@property (strong) MPFileWatcher *fileWatcher;
 
 - (void)scaleWebview;
 - (void)syncScrollers;
@@ -352,6 +359,7 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
     self.isPreviewReady = NO;
     self.shouldHandleBoundsChange = YES;
     self.previousSplitRatio = -1.0;
+    self.textFormat = [MPTextFormat defaultFormat];
     
     return self;
 }
@@ -434,7 +442,11 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
                      object:self.preview.enclosingScrollView];
     }
 
+    [center addObserver:self selector:@selector(applicationDidBecomeActive:)
+                   name:NSApplicationDidBecomeActiveNotification object:nil];
+
     self.needsToUnregister = YES;
+    [self watchFile];
 
     self.wordsMenuItem = [[NSMenuItem alloc] initWithTitle:@"" action:NULL
                                              keyEquivalent:@""];
@@ -483,6 +495,9 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
         // http://www.cocoabuilder.com/archive/cocoa/240166-nsdocument-close-method-calls-itself.html
         self.needsToUnregister = NO;
 
+        [self.fileWatcher stop];
+        self.fileWatcher = nil;
+
         // Need to cleanup these so that callbacks won't crash the app.
         [self.highlighter deactivate];
         self.highlighter.targetTextView = nil;
@@ -504,6 +519,91 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
     }
 
     [super close];
+}
+
+- (void)saveToURL:(NSURL *)url ofType:(NSString *)typeName
+ forSaveOperation:(NSSaveOperationType)operation
+completionHandler:(void (^)(NSError *error))handler
+{
+    // Otherwise the next typing would join an undo step from before the save,
+    // and the document would not know that it has unsaved changes.
+    [self.editor breakUndoCoalescing];
+
+    BOOL replacesFile = operation != NSSaveToOperation
+        && operation != NSAutosaveElsewhereOperation;
+    [super saveToURL:url ofType:typeName forSaveOperation:operation
+        completionHandler:^(NSError *error) {
+            if (!error && replacesFile)
+                self.savedString = self.writtenString;
+            handler(error);
+        }];
+}
+
+- (void)setFileURL:(NSURL *)url
+{
+    [super setFileURL:url];
+    [self watchFile];
+}
+
+- (void)watchFile
+{
+    [self.fileWatcher stop];
+    self.fileWatcher = nil;
+    if (!self.needsToUnregister || !self.fileURL.isFileURL)
+        return;
+    __weak MPDocument *weakSelf = self;
+    self.fileWatcher = [[MPFileWatcher alloc]
+        initWithURL:self.fileURL handler:^{
+            [weakSelf reloadIfFileChanged];
+        }];
+}
+
+- (void)applicationDidBecomeActive:(NSNotification *)notification
+{
+    // Network volumes do not report changes, so check here as well.
+    [self watchFile];
+    [self reloadIfFileChanged];
+}
+
+/** Load changes by other programs, unless there are unsaved edits.
+ *
+ * With unsaved edits, NSDocument warns about the conflict when it saves.
+ */
+- (void)reloadIfFileChanged
+{
+    NSDictionary *attributes = [[NSFileManager defaultManager]
+        attributesOfItemAtPath:self.fileURL.path error:NULL];
+    NSDate *date = attributes.fileModificationDate;
+    if (!date || [date isEqualToDate:self.fileModificationDate])
+        return;
+    if (self.loadedString || self.editor.hasMarkedText || self.isDocumentEdited
+        || self.hasUnautosavedChanges
+        || ![self.editor.string isEqualToString:self.savedString])
+        return;
+
+    // A file that became empty is most likely still being written.
+    NSData *data = [NSData dataWithContentsOfURL:self.fileURL];
+    if (!data.length)
+        return;
+    if ([data isEqualToData:[self.textFormat dataWithString:self.savedString]])
+    {
+        self.fileModificationDate = date;
+        return;
+    }
+
+    NSRange selection = self.editor.selectedRange;
+    NSClipView *clipView = self.editor.enclosingScrollView.contentView;
+    NSPoint origin = clipView.bounds.origin;
+    if (![self revertToContentsOfURL:self.fileURL ofType:self.fileType
+                               error:NULL])
+        return;
+    NSUInteger length = self.editor.string.length;
+    NSUInteger start = MIN(selection.location, length);
+    NSUInteger end = MIN(NSMaxRange(selection), length);
+    self.editor.selectedRange = NSMakeRange(start, end - start);
+    [clipView scrollToPoint:[clipView constrainBoundsRect:(NSRect){
+        origin, clipView.bounds.size}].origin];
+    [self.editor.enclosingScrollView reflectScrolledClipView:clipView];
 }
 
 + (BOOL)autosavesInPlace
@@ -549,17 +649,33 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
 
 - (NSData *)dataOfType:(NSString *)typeName error:(NSError **)outError
 {
-    return [self.editor.string dataUsingEncoding:NSUTF8StringEncoding];
+    NSData *data = [self.textFormat dataWithString:self.editor.string];
+    if (!data)
+    {
+        // The file's own encoding cannot represent the new text.
+        self.textFormat = [MPTextFormat defaultFormat];
+        data = [self.textFormat dataWithString:self.editor.string];
+    }
+    self.writtenString = self.editor.string;
+    return data;
 }
 
 - (BOOL)readFromData:(NSData *)data ofType:(NSString *)typeName
                error:(NSError **)outError
 {
-    NSString *content = [[NSString alloc] initWithData:data
-                                              encoding:NSUTF8StringEncoding];
+    MPTextFormat *format = nil;
+    NSString *content = [MPTextFormat stringWithData:data format:&format];
     if (!content)
+    {
+        if (outError)
+            *outError = [NSError errorWithDomain:NSCocoaErrorDomain
+                                            code:NSFileReadCorruptFileError
+                                        userInfo:nil];
         return NO;
+    }
 
+    self.textFormat = format;
+    self.savedString = content;
     self.loadedString = content;
     [self reloadFromLoadedString];
     return YES;
