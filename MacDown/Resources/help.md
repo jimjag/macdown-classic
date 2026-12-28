@@ -311,7 +311,7 @@ Normally I require you to put two spaces and a newline (aka return) at the end o
 This is where I keep preferences related to application behavior.  
 ![General preferences pane](https://d.pr/i/rvwu+)
 
-The General Preferences Pane allows you to tell me how you want me to behave. For example, do you want me to make sure there is a document open when I launch? You can also tell me if I should constantly update the preview window as you type, or wait for you to hit `command-R` instead. Maybe you prefer your editor window on the right? Or to see the word-count as you type. This is also the place to tell me if you are interested in pre-releases of me, or just want to stick to better-tested official releases.  
+The General Preferences Pane allows you to tell me how you want me to behave. For example, do you want me to make sure there is a document open when I launch? You can also tell me if I should constantly update the preview window as you type, or wait for you to hit `command-R` instead. Maybe you prefer your editor window on the right? Or to see the word-count as you type.  
 
 ## <a name="editor-pane"></a>The Editor Preference Pane
 This is where I keep preferences related to the behavior and styling of the editing window.  
@@ -342,7 +342,7 @@ This is the exact same inspector you find in Safari if you turn on the developer
 
 ## Hack On
 
-That’s about it. Thanks for listening. I’ll be quiet from now on (unless there’s an update about the app—I’ll remind you for that!).
+That’s about it. Thanks for listening. I’ll be quiet from now on.
 
 Happy writing!
 

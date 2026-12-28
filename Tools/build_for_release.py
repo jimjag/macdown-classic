@@ -3,7 +3,6 @@
 
 from __future__ import print_function
 
-import argparse
 import os
 import re
 import shutil
@@ -20,7 +19,6 @@ except NameError:   # Python 3 does not have raw_input.
     pass
 
 
-OPENSSL = '/usr/bin/openssl'
 OSASCRIPT = '/usr/bin/osascript'
 
 BUILD_DIR = os.path.join(ROOT_DIR, 'Build')
@@ -52,16 +50,7 @@ def archive_dir(zip_f, directory):
             zip_f.write(full_path)
 
 
-def parse_args(argv):
-    parser = argparse.ArgumentParser()
-    parser.add_argument('path_to_pem', help='path to .pem private key')
-    return parser.parse_args(argv)
-
-
-def main(argv):
-    options = parse_args(argv)
-    cert_path = options.path_to_pem
-
+def main():
     print('Pre-build cleaning...')
     if os.path.exists(BUILD_DIR):
         try:
@@ -110,15 +99,6 @@ def main(argv):
     )
 
     print()
-    print('DSA signature:')
-    command = (
-        '{openssl} dgst -sha1 -binary < "{zip_name}" | '
-        '{openssl} dgst -dss1 -sign "{cert}" | '
-        '{openssl} enc -base64'
-    ).format(openssl=OPENSSL, zip_name=ZIP_NAME, cert=cert_path)
-    os.system(command)
-    print()
-
     print_value('Archive size', os.path.getsize(ZIP_NAME))
 
     with open(os.path.join(APP_NAME, 'Contents', 'Info.plist')) as plist:
@@ -145,4 +125,4 @@ def main(argv):
 
 
 if __name__ == '__main__':
-    main(None)
+    main()
