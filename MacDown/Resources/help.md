@@ -1,8 +1,8 @@
-# MacDown
+# MacDown Classic
 
 ![MacDown logo](https://macdown.uranusjr.com/static/images/logo-160.png)
 
-Hello there! I’m **MacDown**, the open source Markdown editor for OS X.
+Hello there! I’m **MacDown Classic**, an open source Markdown editor for macOS. I’m a fork of [MacDown](https://macdown.uranusjr.com) by Tzu-ping Chung.
 
 Let me introduce myself.
 
@@ -12,7 +12,7 @@ Let me introduce myself.
 
 **Markdown** is a plain text formatting syntax created by John Gruber, aiming to provide a easy-to-read and feasible markup. The original Markdown syntax specification can be found [here](https://daringfireball.net/projects/markdown/syntax).
 
-**MacDown** is created as a simple-to-use editor for Markdown documents. I render your Markdown contents real-time into HTML, and display them in a preview panel.
+**MacDown Classic** is created as a simple-to-use editor for Markdown documents. I render your Markdown contents real-time into HTML, and display them in a preview panel.
 
 ![MacDown Screenshot](https://d.pr/i/10UGP+)
 
@@ -329,10 +329,10 @@ I offer auto-completion and other functions to ease your editing experience. If 
 
 ## Hidden preference
 
-You can see the HTML behind a preview by enabling the OS X built-in WebKit developer tools for MacDown in a terminal window:
+You can see the HTML behind a preview by enabling the OS X built-in WebKit developer tools for MacDown Classic in a terminal window:
 
 ```
-defaults write com.uranusjr.macdown WebKitDeveloperExtras -bool true
+defaults write io.github.jimjag.macdown-classic WebKitDeveloperExtras -bool true
 ```
 
 Then select “Inspect Element” in the right-click context menu inside the preview pane.

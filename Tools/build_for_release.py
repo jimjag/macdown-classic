@@ -22,8 +22,8 @@ except NameError:   # Python 3 does not have raw_input.
 OSASCRIPT = '/usr/bin/osascript'
 
 BUILD_DIR = os.path.join(ROOT_DIR, 'Build')
-APP_NAME = 'MacDown.app'
-ZIP_NAME = 'MacDown.app.zip'
+APP_NAME = 'MacDown Classic.app'
+ZIP_NAME = 'MacDown Classic.app.zip'
 
 TERM_ENCODING = 'utf-8'
 

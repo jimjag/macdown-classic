@@ -1,4 +1,4 @@
-# Contributing to MacDown
+# Contributing to MacDown Classic
 
 ## Coding Style
 
@@ -92,7 +92,7 @@ Try to ensure that there’s a trailing newline in the end of a file. This is no
 
 ## Version Control
 
-MacDown uses Git for source control, and is hosted on GitHub.
+MacDown Classic uses Git for source control, and is hosted on GitHub.
 
 ### Commit Messages
 
