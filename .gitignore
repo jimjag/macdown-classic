@@ -175,6 +175,7 @@ xcuserdata
 *.py[co]
 Build/
 Pods/
+.bundle/
 Tools/__pycache__/
 Dependency/version/version.h
 Dependency/peg-markdown-highlight/pmh_parser_core.c
