@@ -8,9 +8,25 @@
 @interface MPDraggingInfo : NSObject
 @property (strong) NSPasteboard *draggingPasteboard;
 @property (assign) NSDragOperation draggingSourceOperationMask;
+@property (assign) NSPoint draggingLocation;
+@property (assign) NSInteger draggingSequenceNumber;
+@property (strong) id draggingSource;
+@property (strong) NSWindow *draggingDestinationWindow;
+@property (assign) BOOL animatesToDestination;
+@property (assign) NSInteger numberOfValidItemsForDrop;
+@property (assign) NSDraggingFormation draggingFormation;
 @end
 
 @implementation MPDraggingInfo
+
+- (void)enumerateDraggingItemsWithOptions:(NSDraggingItemEnumerationOptions)o
+                                  forView:(NSView *)view
+                                  classes:(NSArray *)classes
+                            searchOptions:(NSDictionary *)options
+                               usingBlock:(id)block
+{
+}
+
 @end
 
 
@@ -162,6 +178,46 @@
 }
 
 
+- (void)testReturnInCodeKeepsOnlyIndentation
+{
+    [self setPreference:@YES forKey:@"extensionFencedCode"];
+    [self setPreference:@YES forKey:@"htmlDetectFrontMatter"];
+    NSDictionary *cases = @{
+        // In code
+        @"```\n- a|\n```": @"```\n- a\n|\n```",
+        @"```c\n  1. a|\n```": @"```c\n  1. a\n  |\n```",
+        @"text\n~~~~\n~~~\n> a|": @"text\n~~~~\n~~~\n> a\n|",
+        @"- x\n  ```\n  * a|\n  ```": @"- x\n  ```\n  * a\n  |\n  ```",
+        @"---\ntags:\n- a|\n---\n": @"---\ntags:\n- a\n|\n---\n",
+        @"> ```\n> - a|\n> ```": @"> ```\n> - a\n|\n> ```",
+        // Not in code
+        @"1. ```sh\n   npm i\n   ```\n2. b|":
+            @"1. ```sh\n   npm i\n   ```\n2. b\n3. |",
+        @"- ```\n  x\n  ```\n\ntext\n\n- a|":
+            @"- ```\n  x\n  ```\n\ntext\n\n- a\n- |",
+        @"---\n**Status:** draft\n\n* a|\n\n---\n":
+            @"---\n**Status:** draft\n\n* a\n* |\n\n---\n",
+        @"- a|": @"- a\n- |",
+        @"```\nx\n```\n- a|": @"```\nx\n```\n- a\n- |",
+        @"```x``` y\n- a|": @"```x``` y\n- a\n- |",
+        @"---\na: b\n---\n- a|": @"---\na: b\n---\n- a\n- |",
+        @"---\n\n- a|": @"---\n\n- a\n- |",
+        @"a\n\n---\n- a|\n---\n": @"a\n\n---\n- a\n- |\n---\n",
+    };
+    [cases enumerateKeysAndObjectsUsingBlock:
+        ^(NSString *before, NSString *after, BOOL *stop) {
+            [self openMarked:before];
+            [self.editor doCommandBySelector:@selector(insertNewline:)];
+            XCTAssertEqualObjects(self.marked, after);
+        }];
+
+    [self setPreference:@NO forKey:@"extensionFencedCode"];
+    [self openMarked:@"```\n- a|"];
+    [self.editor doCommandBySelector:@selector(insertNewline:)];
+    XCTAssertEqualObjects(self.marked, @"```\n- a\n- |");
+}
+
+
 #pragma mark - Matching characters
 
 - (void)testBackspaceDeletesSelection
@@ -225,6 +281,72 @@
     [self openMarked:@"a | b"];
     [self.editor insertText:@"(" replacementRange:self.editor.selectedRange];
     XCTAssertEqualObjects(self.marked, @"a (|) b");
+}
+
+
+#pragma mark - Dragged text
+
+- (void)testDraggedTextIsInserted
+{
+    [self openMarked:@"ab|"];
+    MPDraggingInfo *info = [[MPDraggingInfo alloc] init];
+    info.draggingPasteboard = [NSPasteboard pasteboardWithUniqueName];
+    info.draggingSourceOperationMask = NSDragOperationCopy;
+    info.draggingLocation = [self.editor convertPoint:
+        NSMakePoint(NSMaxX(self.editor.bounds) - 1, 40) toView:nil];
+    [info.draggingPasteboard clearContents];
+    [info.draggingPasteboard writeObjects:@[@"new text"]];
+
+    XCTAssertNotEqual([self.editor draggingEntered:(id)info],
+                      NSDragOperationNone);
+    XCTAssertNotEqual([self.editor draggingUpdated:(id)info],
+                      NSDragOperationNone);
+    XCTAssertTrue([self.editor prepareForDragOperation:(id)info]);
+    XCTAssertTrue([self.editor performDragOperation:(id)info]);
+    [self.editor concludeDragOperation:(id)info];
+    XCTAssertTrue([self.editor.string containsString:@"new text"],
+                  @"%@", self.editor.string);
+}
+
+- (void)testDraggedImageFilesAreEmbedded
+{
+    NSDictionary *types = @{
+        @"a.jpg": @"image/jpeg", @"b.png": @"image/png", @"c.gif": @"image/gif",
+    };
+    for (NSString *name in types)
+    {
+        [self openMarked:@"ab|"];
+        MPDraggingInfo *info = [[MPDraggingInfo alloc] init];
+        info.draggingPasteboard = [NSPasteboard pasteboardWithUniqueName];
+        info.draggingSourceOperationMask = NSDragOperationCopy;
+        [info.draggingPasteboard clearContents];
+        [info.draggingPasteboard writeObjects:@[[self write:@"x" to:name]]];
+        XCTAssertEqual([self.editor draggingEntered:(id)info],
+                       NSDragOperationCopy);
+        XCTAssertEqual([self.editor draggingUpdated:(id)info],
+                       NSDragOperationCopy);
+        XCTAssertTrue([self.editor performDragOperation:(id)info]);
+        NSString *text = [NSString stringWithFormat:
+            @"ab![](data:%@;base64,eA==)", types[name]];
+        XCTAssertEqualObjects(self.editor.string, text);
+    }
+}
+
+- (void)testOtherDraggedFilesAreRefused
+{
+    [self openMarked:@"ab|"];
+    for (NSString *name in @[@"a.pdf", @"b.md"])
+    {
+        MPDraggingInfo *info = [[MPDraggingInfo alloc] init];
+        info.draggingPasteboard = [NSPasteboard pasteboardWithUniqueName];
+        info.draggingSourceOperationMask = NSDragOperationCopy;
+        [info.draggingPasteboard clearContents];
+        [info.draggingPasteboard writeObjects:@[[self write:@"x" to:name]]];
+        XCTAssertEqual([self.editor draggingEntered:(id)info],
+                       NSDragOperationNone);
+        XCTAssertEqual([self.editor draggingUpdated:(id)info],
+                       NSDragOperationNone);
+    }
 }
 
 

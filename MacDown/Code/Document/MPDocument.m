@@ -911,7 +911,11 @@ completionHandler:(void (^)(NSError *error))handler
     if ([textView insertMappedContent])
         return NO;
 
-    BOOL inserts = self.preferences.editorInsertPrefixInBlock;
+    BOOL inserts = self.preferences.editorInsertPrefixInBlock
+        && ![textView.string
+            isCodeAtLocation:textView.selectedRange.location
+              withFencedCode:self.preferences.extensionFencedCode
+                 frontMatter:self.preferences.htmlDetectFrontMatter];
     if (inserts && [textView completeNextListItem:
             self.preferences.editorAutoIncrementNumberedLists])
         return NO;

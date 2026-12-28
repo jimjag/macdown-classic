@@ -167,6 +167,18 @@
 
 #pragma mark - Rendering
 
+- (void)testTableOfContentsKeepsHeadings
+{
+    [self setPreference:@YES forKey:@"htmlRendersTOC"];
+    [self open:@"[TOC]\n\n# Cost $10 and $2\n\n# C:\\temp\n"];
+    XCTAssertTrue([self waitForPreview:@"Cost"]);
+    NSString *items = [self.document.preview
+        stringByEvaluatingJavaScriptFromString:
+            @"[].map.call(document.querySelectorAll('.toc a'),"
+            @"function (a) { return a.textContent; }).join('|')"];
+    XCTAssertEqualObjects(items, @"Cost $10 and $2|C:\\temp");
+}
+
 - (void)testScrollAnchorsMatchPreview
 {
     [self setPreference:@YES forKey:@"extensionFencedCode"];

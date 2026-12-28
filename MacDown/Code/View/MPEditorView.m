@@ -8,6 +8,7 @@
 
 #import "MPEditorView.h"
 #import "NSTextView+Autocomplete.h"
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 
 NS_INLINE BOOL MPAreRectsEqual(NSRect r1, NSRect r2)
@@ -40,58 +41,72 @@ NS_INLINE BOOL MPAreRectsEqual(NSRect r1, NSRect r2)
     }
 }
 
-- (void)awakeFromNib {
-    [self registerForDraggedTypes:[NSArray arrayWithObjects: NSDragPboard, nil]];
-    [super awakeFromNib];
+- (NSArray<NSString *> *)acceptableDragTypes
+{
+    return [[super acceptableDragTypes]
+        arrayByAddingObject:NSPasteboardTypeFileURL];
 }
 
-- (NSDragOperation)draggingEntered:(id <NSDraggingInfo>)sender {
-    NSPasteboard *pboard;
-    NSDragOperation sourceDragMask;
-    
-    sourceDragMask = [sender draggingSourceOperationMask];
-    pboard = [sender draggingPasteboard];
-    
-    if ([pboard canReadItemWithDataConformingToTypes:[NSArray arrayWithObjects:@"public.jpeg", nil]]) {
-        if (sourceDragMask & NSDragOperationLink) {
-            return NSDragOperationLink;
-        } else if (sourceDragMask & NSDragOperationCopy) {
-            return NSDragOperationCopy;
-        }
-    }
-    
-    return NSDragOperationNone;
+- (NSURL *)draggedImageFile:(id<NSDraggingInfo>)sender
+{
+    NSDictionary *options = @{
+        NSPasteboardURLReadingFileURLsOnlyKey: @YES,
+        NSPasteboardURLReadingContentsConformToTypesKey:
+            @[UTTypeImage.identifier],
+    };
+    return [sender.draggingPasteboard readObjectsForClasses:@[[NSURL class]]
+                                                    options:options].firstObject;
 }
 
-- (BOOL)performDragOperation:(id <NSDraggingInfo>)sender {
-    NSPasteboard *pboard;
-    NSDragOperation sourceDragMask;
-    
-    sourceDragMask = [sender draggingSourceOperationMask];
-    pboard = [sender draggingPasteboard];
-    
-    if ( [[pboard types] containsObject:NSFilenamesPboardType] ) {
-        NSArray *files = [pboard propertyListForType:NSFilenamesPboardType];
-        
-        /* Load data of file. */
-        NSError *error;
-        NSData *fileData = [NSData dataWithContentsOfFile: files[0]
-                                                  options: NSMappedRead
-                                                    error: &error];
-        if (!error) {
-            // convert to base64 representation
-            NSString *dataString = [fileData base64Encoding];
-            
-            // insert into text.
-            NSInteger insertionPoint = [[[self selectedRanges] objectAtIndex:0] rangeValue].location;
-            NSString *image = [NSString stringWithFormat:@"![](data:image/jpeg;base64,%@)", dataString];
-            [self breakUndoCoalescing];
-            [self insertText:image replacementRange:NSMakeRange(insertionPoint, 0)];
-            [self breakUndoCoalescing];
-        } else {
-            return NO;
-        }
+/** How to handle a dragged file, or nil if this is not a file. */
+- (NSNumber *)operationForDraggedFile:(id<NSDraggingInfo>)sender
+{
+    if ([self draggedImageFile:sender])
+    {
+        NSDragOperation mask = sender.draggingSourceOperationMask;
+        if (mask & NSDragOperationCopy)
+            return @(NSDragOperationCopy);
+        return @(mask & NSDragOperationLink);
     }
+    NSArray *types = sender.draggingPasteboard.types;
+    if ([types containsObject:NSFilenamesPboardType]
+        || [types containsObject:NSPasteboardTypeFileURL])
+        return @(NSDragOperationNone);
+    return nil;
+}
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender
+{
+    NSNumber *operation = [self operationForDraggedFile:sender];
+    return operation ? operation.unsignedIntegerValue
+        : [super draggingEntered:sender];
+}
+
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender
+{
+    NSNumber *operation = [self operationForDraggedFile:sender];
+    return operation ? operation.unsignedIntegerValue
+        : [super draggingUpdated:sender];
+}
+
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender
+{
+    if (![self operationForDraggedFile:sender])
+        return [super performDragOperation:sender];
+
+    NSURL *url = [self draggedImageFile:sender];
+    NSData *data = url ? [NSData dataWithContentsOfURL:url] : nil;
+    if (!data)
+        return NO;
+    UTType *type = nil;
+    [url getResourceValue:&type forKey:NSURLContentTypeKey error:NULL];
+    NSString *image = [NSString stringWithFormat:@"![](data:%@;base64,%@)",
+                       type.preferredMIMEType ?: @"image/jpeg",
+                       [data base64EncodedStringWithOptions:0]];
+    [self breakUndoCoalescing];
+    [self insertText:image
+        replacementRange:NSMakeRange(self.selectedRange.location, 0)];
+    [self breakUndoCoalescing];
     return YES;
 }
 
