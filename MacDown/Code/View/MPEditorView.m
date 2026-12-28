@@ -83,8 +83,10 @@ NS_INLINE BOOL MPAreRectsEqual(NSRect r1, NSRect r2)
             
             // insert into text.
             NSInteger insertionPoint = [[[self selectedRanges] objectAtIndex:0] rangeValue].location;
-            [self setString:[NSString stringWithFormat:@"%@![](data:image/jpeg;base64,%@)%@", [[self string] substringToIndex:insertionPoint], dataString, [[self string] substringFromIndex:insertionPoint]]];
-            [self didChangeText];
+            NSString *image = [NSString stringWithFormat:@"![](data:image/jpeg;base64,%@)", dataString];
+            [self breakUndoCoalescing];
+            [self insertText:image replacementRange:NSMakeRange(insertionPoint, 0)];
+            [self breakUndoCoalescing];
         } else {
             return NO;
         }

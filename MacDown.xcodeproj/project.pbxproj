@@ -90,6 +90,8 @@
 		905EF1B7196164F300FC3CE9 /* macdown-classic in Copy Command Line Utility */ = {isa = PBXBuildFile; fileRef = 905EF1A7196164CA00FC3CE9 /* macdown-classic */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		A1C0DE0127F0000100000001 /* MPToolbarControllerTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000002 /* MPToolbarControllerTests.m */; };
 		A1C0DE0127F0000100000010 /* MPIdentityTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000011 /* MPIdentityTests.m */; };
+		A1C0DE0127F0000100000020 /* MPDocumentTestCase.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000021 /* MPDocumentTestCase.m */; };
+		A1C0DE0127F0000100000022 /* MPEditingTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000023 /* MPEditingTests.m */; };
 		A1C0DE0127F0000100000012 /* MPSettingsImportTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000013 /* MPSettingsImportTests.m */; };
 		A1C0DE0127F0000100000014 /* MPSettingsImport.m in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0127F0000100000015 /* MPSettingsImport.m */; };
 		B5C5C1666A506FEA86435D25 /* libPods-macdown-cmd.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 263367245B2D78A42C2F19D7 /* libPods-macdown-cmd.a */; };
@@ -497,6 +499,9 @@
 		905EF1A8196164CA00FC3CE9 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		A1C0DE0127F0000100000002 /* MPToolbarControllerTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPToolbarControllerTests.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000011 /* MPIdentityTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPIdentityTests.m; sourceTree = "<group>"; };
+		A1C0DE0127F0000100000021 /* MPDocumentTestCase.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPDocumentTestCase.m; sourceTree = "<group>"; };
+		A1C0DE0127F0000100000023 /* MPEditingTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPEditingTests.m; sourceTree = "<group>"; };
+		A1C0DE0127F0000100000026 /* MPDocumentTestCase.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MPDocumentTestCase.h; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000013 /* MPSettingsImportTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPSettingsImportTests.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000015 /* MPSettingsImport.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MPSettingsImport.m; sourceTree = "<group>"; };
 		A1C0DE0127F0000100000016 /* MPSettingsImport.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MPSettingsImport.h; sourceTree = "<group>"; };
@@ -846,6 +851,9 @@
 				1F25E1C21A50F4F10029371D /* MPColorTests.m */,
 				A1C0DE0127F0000100000002 /* MPToolbarControllerTests.m */,
 				A1C0DE0127F0000100000011 /* MPIdentityTests.m */,
+				A1C0DE0127F0000100000026 /* MPDocumentTestCase.h */,
+				A1C0DE0127F0000100000021 /* MPDocumentTestCase.m */,
+				A1C0DE0127F0000100000023 /* MPEditingTests.m */,
 				A1C0DE0127F0000100000013 /* MPSettingsImportTests.m */,
 				1FCDCA311944F96E00B1F966 /* MPPreferencesTests.m */,
 				1FFF301C1948A5320009AF24 /* MPStringLookupTests.m */,
@@ -1263,6 +1271,8 @@
 				1F25E1C31A50F4F10029371D /* MPColorTests.m in Sources */,
 				A1C0DE0127F0000100000001 /* MPToolbarControllerTests.m in Sources */,
 				A1C0DE0127F0000100000010 /* MPIdentityTests.m in Sources */,
+				A1C0DE0127F0000100000020 /* MPDocumentTestCase.m in Sources */,
+				A1C0DE0127F0000100000022 /* MPEditingTests.m in Sources */,
 				A1C0DE0127F0000100000012 /* MPSettingsImportTests.m in Sources */,
 				1FFF301D1948A5320009AF24 /* MPStringLookupTests.m in Sources */,
 			);

@@ -233,6 +233,14 @@ static NSString * const kMPBlockquoteLinePattern = @"^((?:\\> ?)+).*$";
     return NO;
 }
 
+- (void)deleteTextInRange:(NSRange)range
+{
+    if (![self shouldChangeTextInRange:range replacementString:@""])
+        return;
+    [self replaceCharactersInRange:range withString:@""];
+    [self didChangeText];
+}
+
 - (BOOL)deleteMatchingCharactersAround:(NSUInteger)location
 {
     NSString *string = self.string;
@@ -247,8 +255,7 @@ static NSString * const kMPBlockquoteLinePattern = @"^((?:\\> ?)+).*$";
         if (f == cs[0] && b == cs[1])
         {
             NSRange range = NSMakeRange(location - 1, 2);
-            [self shouldChangeTextInRange:range replacementString:@""];
-            [self replaceCharactersInRange:range withString:@""];
+            [self deleteTextInRange:range];
             return YES;
         }
     }
@@ -281,8 +288,7 @@ static NSString * const kMPBlockquoteLinePattern = @"^((?:\\> ?)+).*$";
         offset = whitespaceCount;
 
     NSRange range = NSMakeRange(location - offset, offset);
-    [self shouldChangeTextInRange:range replacementString:@""];
-    [self replaceCharactersInRange:range withString:@""];
+    [self deleteTextInRange:range];
     return YES;
 }
 
@@ -316,84 +322,111 @@ static NSString * const kMPBlockquoteLinePattern = @"^((?:\\> ?)+).*$";
     return isOn;
 }
 
+/** Edit the start of every line in the range, keeping the same text selected.
+ *
+ * @param prefix The string to add to each line.
+ * @param removal Returns how many characters to remove from a line first.
+ */
+- (void)replaceLineHeadsInRange:(NSRange)lineRange
+                     withPrefix:(NSString *)prefix
+                        removal:(NSUInteger (^)(NSString *line))removal
+{
+    NSRange selectedRange = self.selectedRange;
+    NSUInteger start = selectedRange.location;
+    NSUInteger end = NSMaxRange(selectedRange);
+    NSUInteger newStart = start;
+    NSUInteger newEnd = end;
+
+    NSString *original = [self.string substringWithRange:lineRange];
+    NSArray *lines = [original componentsSeparatedByString:@"\n"];
+    NSMutableArray *newLines = [NSMutableArray arrayWithCapacity:lines.count];
+    NSUInteger lineStart = lineRange.location;
+    for (NSString *line in lines)
+    {
+        // The last item is not a line if the text ends with a newline.
+        if (newLines.count && newLines.count == lines.count - 1 && !line.length)
+        {
+            [newLines addObject:line];
+            break;
+        }
+
+        NSUInteger removed = removal(line);
+        [newLines addObject:[prefix stringByAppendingString:
+            [line substringFromIndex:removed]]];
+        if (start >= lineStart)
+        {
+            newStart += prefix.length;
+            newStart -= MIN(removed, start - lineStart);
+        }
+        if (end >= lineStart)
+        {
+            newEnd += prefix.length;
+            newEnd -= MIN(removed, end - lineStart);
+        }
+        lineStart += line.length + 1;
+    }
+
+    NSString *processed = [newLines componentsJoinedByString:@"\n"];
+    if ([processed isEqualToString:original])
+        return;
+
+    // Leave the unchanged end out. If one character replaced the whole line,
+    // it would look like typing over a selection, and could get wrapped.
+    NSUInteger tail = 0;
+    NSUInteger limit = MIN(original.length, processed.length);
+    while (tail < limit
+           && [original characterAtIndex:original.length - tail - 1]
+               == [processed characterAtIndex:processed.length - tail - 1])
+        tail++;
+    NSRange changedRange =
+        NSMakeRange(lineRange.location, original.length - tail);
+    processed = [processed substringToIndex:processed.length - tail];
+    if (processed.length)
+        [self insertText:processed replacementRange:changedRange];
+    else
+        [self deleteTextInRange:changedRange];
+    self.selectedRange = NSMakeRange(newStart, newEnd - newStart);
+}
+
 - (void)toggleBlockWithPattern:(NSString *)pattern prefix:(NSString *)prefix
 {
     NSRegularExpression *regex =
         [[NSRegularExpression alloc] initWithPattern:pattern options:0
                                                error:NULL];
-    NSString *content = self.string;
-    NSRange selectedRange = self.selectedRange;
-    NSRange lineRange = [content lineRangeForRange:selectedRange];
-
-    NSString *toProcess = [content substringWithRange:lineRange];
-    BOOL hasTrailingNewline = NO;
-    if ([toProcess hasSuffix:@"\n"])
-    {
-        toProcess = [toProcess substringToIndex:(toProcess.length - 1)];
-        hasTrailingNewline = YES;
-    }
-
-    NSArray *lines = [toProcess componentsSeparatedByString:@"\n"];
-
-    BOOL isMarked = YES;
-    for (NSString *line in lines)
-    {
-        NSRange matchRange =
+    NSUInteger (^markerLength)(NSString *) = ^(NSString *line) {
+        NSRange range =
             [regex rangeOfFirstMatchInString:line options:0
                                        range:NSMakeRange(0, line.length)];
-        if (matchRange.location == NSNotFound)
+        return range.location == NSNotFound ? 0 : range.length;
+    };
+
+    // The block is marked if every line that has text is marked.
+    NSRange lineRange = [self.string lineRangeForRange:self.selectedRange];
+    NSString *block = [self.string substringWithRange:lineRange];
+    NSCharacterSet *whitespaces =
+        [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    BOOL isMarked = NO;
+    for (NSString *line in [block componentsSeparatedByString:@"\n"])
+    {
+        if (markerLength(line))
+        {
+            isMarked = YES;
+        }
+        else if ([line stringByTrimmingCharactersInSet:whitespaces].length)
         {
             isMarked = NO;
             break;
         }
     }
 
-    NSUInteger prefixLength = prefix.length;
-    NSMutableArray *modLines = [NSMutableArray arrayWithCapacity:lines.count];
-
-    __block NSUInteger totalShift = 0;
-    [lines enumerateObjectsUsingBlock:^(id obj, NSUInteger index, BOOL *stop) {
-        NSString *line = obj;
-        if (line.length)
-            totalShift += prefixLength;
-        if (!isMarked)
-            line = [prefix stringByAppendingString:line];
-        else
-            line = [line substringFromIndex:prefixLength];
-        [modLines addObject:line];
-    }];
-
-    NSString *processed = [modLines componentsJoinedByString:@"\n"];
-    if (hasTrailingNewline)
-        processed = [NSString stringWithFormat:@"%@\n", processed];
-    [self insertText:processed replacementRange:lineRange];
-
-    if (!isMarked)
-    {
-        selectedRange.location += prefixLength;
-        if (selectedRange.length + totalShift >= prefixLength)
-            selectedRange.length += totalShift - prefixLength;
-        else    // Underflow.
-            selectedRange.length = 0;
-    }
+    if (isMarked)
+        [self replaceLineHeadsInRange:lineRange withPrefix:@""
+                              removal:markerLength];
     else
-    {
-        if (prefixLength <= selectedRange.location)
-            selectedRange.location -= prefixLength;
-        else    // Underflow.
-            selectedRange.location = 0;
-        if (totalShift - prefixLength <= selectedRange.length)
-            selectedRange.length -= totalShift - prefixLength;
-        else    // Underflow.
-            selectedRange.length = 0;
-
-        if (selectedRange.location < lineRange.location)
-        {
-            selectedRange.length -= lineRange.location - selectedRange.location;
-            selectedRange.location = lineRange.location;
-        }
-    }
-    self.selectedRange = selectedRange;
+        [self replaceLineHeadsInRange:lineRange withPrefix:prefix
+                              removal:^NSUInteger(NSString *line) {
+                                  return 0;
+                              }];
 }
 
 - (void)indentSelectedLinesWithPadding:(NSString *)padding
@@ -430,52 +463,18 @@ static NSString * const kMPBlockquoteLinePattern = @"^((?:\\> ?)+).*$";
 
 - (void)unindentSelectedLines
 {
-    NSString *content = self.string;
-    NSRange selectedRange = self.selectedRange;
-    NSRange lineRange = [content lineRangeForRange:selectedRange];
-
-    // Get the lines to unindent.
-    NSString *toProcess = [content substringWithRange:lineRange];
-    NSArray *lines = [toProcess componentsSeparatedByString:@"\n"];
-
-    // This will hold the modified lines.
-    NSMutableArray *modLines = [NSMutableArray arrayWithCapacity:lines.count];
-
-    // Unindent the lines one by one, and put them in the new array.
-    __block NSUInteger firstShift = 0;      // Indentation of the first line.
-    __block NSUInteger totalShift = 0;      // Indents removed in total.
-    [lines enumerateObjectsUsingBlock:^(id obj, NSUInteger index, BOOL *stop) {
-        NSString *line = obj;
-        NSUInteger lineLength = line.length;
+    NSRange lineRange = [self.string lineRangeForRange:self.selectedRange];
+    [self replaceLineHeadsInRange:lineRange withPrefix:@""
+                          removal:^(NSString *line) {
         NSUInteger shift = 0;
-
-        for (shift = 0; shift < 4; shift++)
-        {
-            if (shift >= lineLength)
-                break;
-            unichar c = [line characterAtIndex:shift];
-            if (c == '\t')
-                shift++;
-            if (c != ' ')
-                break;
-        }
-        if (index == 0)
-            firstShift += shift;
-        totalShift += shift;
-        if (shift && shift < lineLength)
-            line = [line substringFromIndex:shift];
-        [modLines addObject:line];
+        while (shift < 4 && shift < line.length
+               && [line characterAtIndex:shift] == ' ')
+            shift++;
+        if (shift < 4 && shift < line.length
+            && [line characterAtIndex:shift] == '\t')
+            shift++;
+        return shift;
     }];
-
-    // Join the processed lines, and replace the original with them.
-    NSString *processed = [modLines componentsJoinedByString:@"\n"];
-    [self insertText:processed replacementRange:lineRange];
-
-    // Modify the selection range so that the same text (minus removed spaces)
-    // are selected.
-    selectedRange.location -= firstShift;
-    selectedRange.length -= totalShift - firstShift;
-    self.selectedRange = selectedRange;
 }
 
 - (BOOL)insertMappedContent
@@ -548,8 +547,7 @@ static NSString * const kMPBlockquoteLinePattern = @"^((?:\\> ?)+).*$";
         if (replaceRange.length)
         {
             replaceRange.location += start;
-            [self shouldChangeTextInRange:range replacementString:@""];
-            [self replaceCharactersInRange:range withString:@""];
+            [self deleteTextInRange:range];
         }
         t = @"";
     }

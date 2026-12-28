@@ -721,7 +721,9 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
     if (NSIntersectionRange(textView.markedRange, range).length)
         return YES;
 
-    if (self.preferences.editorCompleteMatchingCharacters)
+    NSUndoManager *undoManager = textView.undoManager;
+    if (self.preferences.editorCompleteMatchingCharacters
+        && !undoManager.isUndoing && !undoManager.isRedoing)
     {
         BOOL strikethrough = self.preferences.extensionStrikethough;
         if ([textView completeMatchingCharactersForTextInRange:range
@@ -785,7 +787,8 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
 - (BOOL)textViewShouldDeleteBackward:(NSTextView *)textView
 {
     NSRange selectedRange = textView.selectedRange;
-    if (self.preferences.editorCompleteMatchingCharacters)
+    if (self.preferences.editorCompleteMatchingCharacters
+        && !selectedRange.length)
     {
         NSUInteger location = selectedRange.location;
         if ([textView deleteMatchingCharactersAround:location])
@@ -1408,18 +1411,18 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
 
 - (IBAction)toggleOrderedList:(id)sender
 {
-    [self.editor toggleBlockWithPattern:@"^[0-9]+ \\S" prefix:@"1. "];
+    [self.editor toggleBlockWithPattern:@"^[0-9]+\\. " prefix:@"1. "];
 }
 
 - (IBAction)toggleUnorderedList:(id)sender
 {
     NSString *marker = self.preferences.editorUnorderedListMarker;
-    [self.editor toggleBlockWithPattern:@"^[\\*\\+-] \\S" prefix:marker];
+    [self.editor toggleBlockWithPattern:@"^[\\*\\+-] " prefix:marker];
 }
 
 - (IBAction)toggleBlockquote:(id)sender
 {
-    [self.editor toggleBlockWithPattern:@"^> \\S" prefix:@"> "];
+    [self.editor toggleBlockWithPattern:@"^> " prefix:@"> "];
 }
 
 - (IBAction)indent:(id)sender
